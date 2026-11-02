@@ -11,6 +11,7 @@ const SERVE = 'http://127.0.0.1:4477'
 
 // https://vite.dev/config/
 export default defineConfig({
+  devtools: true,
   server: {
     proxy: {
       // origin=SERVE so the server's Origin gate accepts the dev page
