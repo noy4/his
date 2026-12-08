@@ -162,7 +162,7 @@ export async function applyUrlDeltas(tx: Transaction<DB>, deltas: Map<number, Ur
   }
 }
 
-function chunked<T>(items: readonly T[], size = WRITE_CHUNK_SIZE): T[][] {
+function chunked<T>(items: T[], size = WRITE_CHUNK_SIZE): T[][] {
   const out: T[][] = []
   for (let index = 0; index < items.length; index += size)
     out.push(items.slice(index, index + size))

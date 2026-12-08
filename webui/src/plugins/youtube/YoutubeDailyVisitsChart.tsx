@@ -101,7 +101,7 @@ function YoutubeDailyTooltip({
   dataKey,
 }: {
   active?: boolean
-  payload?: readonly { payload?: YoutubeDailyVisitRow }[]
+  payload?: { payload?: YoutubeDailyVisitRow }[]
   dataKey: YoutubeDayKey
 }) {
   const row = payload?.[0]?.payload

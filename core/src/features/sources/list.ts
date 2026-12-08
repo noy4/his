@@ -49,8 +49,8 @@ export async function listSourceProfiles(db: KyselyDb): Promise<RegisteredSource
 
 // discovered first, then the registered profiles that were not discovered
 export function mergeEntries(
-  discovered: readonly SyncTarget[],
-  registered: readonly RegisteredSource[],
+  discovered: SyncTarget[],
+  registered: RegisteredSource[],
 ): SourceEntry[] {
   const registeredByKey = new Map(registered.map((source) => [sourceKey(source), source]))
   const entries: SourceEntry[] = []

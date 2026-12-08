@@ -1,99 +1,30 @@
-import type { HistoryItem, HistoryVisit, RegisteredSource, SearchParams, SearchVisitsPage, SettingsInfo, SourceEntry, Stats, SyncRunParams, SyncSummary } from '../types'
+import type { HistoryItem, HistoryVisit, RegisteredSource, SearchParams, SearchVisitsPage, SettingsInfo, SourceEntry, Stats, StatsParams, SyncRunParams, SyncSummary } from '../types'
 import type { RpcHandlers } from '@his/core'
 import type { RpcCall } from '@/lib/rpc-call'
-import { hostWithoutWww, sourceKey } from '@his/core'
-import { isoDay } from '@/lib/date'
+import { bucketVisits, sourceKey, statsFrom } from '@his/core'
 import { VIEW_PLUGINS } from '@/plugins/registry'
 import {
   DEFAULT_LIMIT, MOCK_DISCOVERED, MOCK_SOURCES, MOCK_VISITS,
-  byLastVisitDesc, dayInPeriod, decodeCursor, encodeCursor, getHiddenPatterns, hiddenUrlCount,
-  paginate, setHiddenPatterns, sortByDay, visibleItems, type MockPeriod,
+  byLastVisitDesc, decodeCursor, encodeCursor, getHiddenPatterns, hiddenUrlCount,
+  inPeriod, paginate, setHiddenPatterns, visibleItems, visitTimes, type MockPeriod,
 } from './kit'
 
 const SYNC_DELAY_MS = 600
 
-function topN(map: Map<string, number>, n: number): { key: string; visits: number }[] {
-  return [...map]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, n)
-    .map(([key, visits]) => ({ key, visits }))
-}
-
-function computeStats(): Stats {
-  const visible = visibleItems()
-  const byHour = new Array<number>(24).fill(0)
-  const byDow = new Array<number>(7).fill(0)
-  const byDay = new Map<string, number>()
-  const byDomain = new Map<string, number>()
-  let visits = 0
-  let firstVisit = Number.POSITIVE_INFINITY
-  let lastVisit = 0
-
-  for (const it of visible) {
-    visits += it.visitCount
-    firstVisit = Math.min(firstVisit, it.firstVisit)
-    lastVisit = Math.max(lastVisit, it.lastVisit)
-    const host = hostWithoutWww(it.url)
-    byDomain.set(host, (byDomain.get(host) ?? 0) + it.visitCount)
-    for (const v of MOCK_VISITS.get(it.id) ?? []) {
-      const d = new Date(v.visitTime)
-      byHour[d.getHours()] += 1
-      byDow[d.getDay()] += 1
-      const day = isoDay(v.visitTime)
-      byDay.set(day, (byDay.get(day) ?? 0) + 1)
-    }
-  }
-
-  return {
-    totals: { items: visible.length, visits, domains: byDomain.size, firstVisit, lastVisit },
-    byHour: byHour.map((v, hour) => ({ hour, visits: v })),
-    byDow: byDow.map((v, dow) => ({ dow, visits: v })),
-    byDay: sortByDay(byDay),
-    topDomains: topN(byDomain, 8).map(({ key, visits }) => ({ domain: key, visits })),
-    busiestDays: topN(byDay, 5).map(({ key, visits }) => ({ day: key, visits })),
-  }
-}
-
-function computeScopedStats(period: MockPeriod): Stats {
-  const byHour = new Array<number>(24).fill(0)
-  const byDow = new Array<number>(7).fill(0)
-  const byDay = new Map<string, number>()
-  const byDomain = new Map<string, number>()
-  const visitedUrls = new Set<number>()
-  let visits = 0
-  let firstVisit = Number.POSITIVE_INFINITY
-  let lastVisit = 0
-
-  for (const it of visibleItems()) {
-    const host = hostWithoutWww(it.url)
-    for (const v of MOCK_VISITS.get(it.id) ?? []) {
-      const day = isoDay(v.visitTime)
-      if (!dayInPeriod(day, period)) continue
-      visits += 1
-      visitedUrls.add(it.id)
-      firstVisit = Math.min(firstVisit, v.visitTime)
-      lastVisit = Math.max(lastVisit, v.visitTime)
-      byDomain.set(host, (byDomain.get(host) ?? 0) + 1)
-      byHour[new Date(v.visitTime).getHours()] += 1
-      byDow[new Date(v.visitTime).getDay()] += 1
-      byDay.set(day, (byDay.get(day) ?? 0) + 1)
-    }
-  }
-
-  return {
-    totals: {
-      items: visitedUrls.size,
-      visits,
-      domains: byDomain.size,
-      firstVisit: Number.isFinite(firstVisit) ? firstVisit : 0,
-      lastVisit,
-    },
-    byHour: byHour.map((v, hour) => ({ hour, visits: v })),
-    byDow: byDow.map((v, dow) => ({ dow, visits: v })),
-    byDay: sortByDay(byDay),
-    topDomains: topN(byDomain, 8).map(({ key, visits }) => ({ domain: key, visits })),
-    busiestDays: topN(byDay, 5).map(({ key, visits }) => ({ day: key, visits })),
-  }
+// stats from the fixtures: period-scoped URL totals + visit-time buckets,
+// counted by the same pure aggregate the real history.stats uses
+function mockStats(params: StatsParams = {}): Stats {
+  const period: MockPeriod = { month: params.month, year: params.year }
+  const urls = visibleItems().flatMap((item) => {
+    const scoped = inPeriod(item, period)
+    return scoped === null ? [] : [{
+      url: scoped.url,
+      visits: scoped.visitCount,
+      firstVisit: scoped.firstVisit,
+      lastVisit: scoped.lastVisit,
+    }]
+  })
+  return statsFrom(urls, bucketVisits(visitTimes(period)))
 }
 
 // --- sources / sync ---
@@ -231,11 +162,7 @@ function currentSettings(): SettingsInfo {
 
 // core RPC methods, keyed by the shared contract names
 const coreMock: RpcHandlers = {
-  'history.stats': async (params) => {
-    return params?.month === undefined && params?.year === undefined
-      ? computeStats()
-      : computeScopedStats({ month: params?.month, year: params?.year })
-  },
+  'history.stats': async (params) => mockStats(params ?? {}),
   'history.search': async (params) => paginate(findVisible(params), params.cursor, params.limit),
   'history.searchVisits': async (params) => searchVisits(params),
   'sources.list': async () => sourceEntries(),

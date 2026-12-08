@@ -1,33 +1,34 @@
 import {
-  parseSearchQuery,
-  type HistoryItem, type KeywordSearchParams, type KeywordStats, type KeywordsRpcContract, type SearchPage,
+  keywordsStatsFrom, parseSearchQuery,
+  type HistoryItem, type KeywordSearchParams, type KeywordStats, type KeywordsRpcContract,
+  type SearchPage, type SearchQueryInfo,
 } from '@his/core'
 import type { PluginMock } from '../types'
-import { isoDay } from '@/lib/date'
-import { MOCK_VISITS, byLastVisitDesc, dayInPeriod, inPeriod, paginate, sortByDay, visibleItems, type MockPeriod } from '@/app/api/mock/kit'
+import { byLastVisitDesc, inPeriod, paginate, visibleItems, visitDays, type MockPeriod } from '@/app/api/mock/kit'
 
-function keywordItems(): { item: HistoryItem; term: string }[] {
+function keywordItems(): { item: HistoryItem; info: SearchQueryInfo }[] {
   return visibleItems().flatMap((item) => {
     const info = parseSearchQuery(item.url)
-    return info === null ? [] : [{ item, term: info.term }]
+    return info === null ? [] : [{ item, info }]
+  })
+}
+
+function keywordPeriod(period: MockPeriod = {}): { item: HistoryItem; info: SearchQueryInfo }[] {
+  return keywordItems().flatMap(({ item, info }) => {
+    const it = inPeriod(item, period)
+    return it === null ? [] : [{ item: it, info }]
   })
 }
 
 function mockKeywordSearch(params: KeywordSearchParams): SearchPage {
-  const rows = collapseKeywordTerms(
-    keywordItems().flatMap(({ item, term }) => {
-      const it = inPeriod(item, params)
-      return it === null ? [] : [{ item: it, term }]
-    }),
-  )
-  return paginate(rows, params.cursor, params.limit)
+  return paginate(collapseKeywordTerms(keywordPeriod(params)), params.cursor, params.limit)
 }
 
 // one HistoryItem per term; id/url/title/lastVisit come from the latest visit
-function collapseKeywordTerms(rows: { item: HistoryItem; term: string }[]): HistoryItem[] {
+function collapseKeywordTerms(rows: { item: HistoryItem; info: SearchQueryInfo }[]): HistoryItem[] {
   const byTerm = new Map<string, HistoryItem>()
-  for (const { item, term } of rows) {
-    const key = term.toLowerCase()
+  for (const { item, info } of rows) {
+    const key = info.term.toLowerCase()
     const prev = byTerm.get(key)
     if (prev === undefined) {
       byTerm.set(key, item)
@@ -47,39 +48,7 @@ function collapseKeywordTerms(rows: { item: HistoryItem; term: string }[]): Hist
 }
 
 function mockKeywordStats(period: MockPeriod = {}): KeywordStats {
-  const terms = new Set<string>()
-  let searches = 0
-  let firstVisit = Number.POSITIVE_INFINITY
-  let lastVisit = 0
-  for (const { item, term } of keywordItems()) {
-    const it = inPeriod(item, period)
-    if (it === null) continue
-    searches += it.visitCount
-    terms.add(term.toLowerCase())
-    firstVisit = Math.min(firstVisit, it.firstVisit)
-    lastVisit = Math.max(lastVisit, it.lastVisit)
-  }
-  return {
-    totals: {
-      searches,
-      keywords: terms.size,
-      firstVisit: Number.isFinite(firstVisit) ? firstVisit : 0,
-      lastVisit,
-    },
-    byDay: keywordByDay(period),
-  }
-}
-
-function keywordByDay(period: MockPeriod = {}): KeywordStats['byDay'] {
-  const byDay = new Map<string, number>()
-  for (const { item } of keywordItems()) {
-    for (const visit of MOCK_VISITS.get(item.id) ?? []) {
-      const day = isoDay(visit.visitTime)
-      if (!dayInPeriod(day, period)) continue
-      byDay.set(day, (byDay.get(day) ?? 0) + 1)
-    }
-  }
-  return sortByDay(byDay)
+  return keywordsStatsFrom(keywordPeriod(period), visitDays(period))
 }
 
 export const keywordsMock: PluginMock<KeywordsRpcContract> = {

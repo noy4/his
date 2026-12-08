@@ -5,7 +5,7 @@ export interface TopByOptions<T> {
 }
 
 // Keeps the top `limit` by score desc, then key asc.
-export function topBy<T>(items: readonly T[], { limit, score, key }: TopByOptions<T>): T[] {
+export function topBy<T>(items: T[], { limit, score, key }: TopByOptions<T>): T[] {
   return [...items]
     .sort((a, b) => score(b) - score(a) || key(a).localeCompare(key(b)))
     .slice(0, limit)

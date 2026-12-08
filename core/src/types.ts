@@ -41,6 +41,15 @@ export type HistoryVisit = VisitItem & {
   visitCount: number
 }
 
+/** per-(day, url) visit count and latest visit time, for the daily charts */
+export interface DayVisitRow {
+  day: string
+  url: string
+  title: string | null
+  visits: number
+  lastVisit: EpochMs
+}
+
 export type SourceKind = 'chromium' | 'firefox' | 'safari' | 'takeout'
 
 // id semantics: rowid is comparable, hash is not

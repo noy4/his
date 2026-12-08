@@ -18,7 +18,7 @@ export function clampLimit(limit: number | undefined): number {
 
 /** limit+1 fetch → one page (extra row means more follow). */
 export function paginate<T>(
-  rows: readonly T[],
+  rows: T[],
   limit: number,
   keyOf: (last: T) => [EpochMs, number],
 ): { items: T[]; nextCursor: string | null } {

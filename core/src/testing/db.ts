@@ -14,7 +14,7 @@ let nextVisitId = 1
 /** Inserts one URL plus a 'link' visit at each time; returns the URL id. */
 export async function seedUrl(
   db: KyselyDb,
-  { id, url, title, times }: { id?: number; url: string; title: string; times: readonly EpochMs[] },
+  { id, url, title, times }: { id?: number; url: string; title: string; times: EpochMs[] },
 ): Promise<number> {
   const { id: urlId } = await db
     .insertInto('urls')

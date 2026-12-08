@@ -1,4 +1,4 @@
-import { matchesHidden, type HistoryItem, type SearchPage } from '@his/core'
+import { matchesHidden, type DayVisitRow, type HistoryItem, type SearchPage } from '@his/core'
 import { isoDay } from '@/lib/date'
 import { MOCK_DISCOVERED, MOCK_ITEMS, MOCK_SOURCES, MOCK_VISITS } from './data'
 
@@ -33,14 +33,35 @@ export function byLastVisitDesc(a: HistoryItem, b: HistoryItem): number {
   return b.lastVisit - a.lastVisit || b.id - a.id
 }
 
-// 'YYYY-MM-DD' → ascending daily series
-export function sortByDay(byDay: Map<string, number>): { day: string; visits: number }[] {
-  return [...byDay]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([day, visits]) => ({ day, visits }))
+export type MockPeriod = { month?: string; year?: string }
+
+// visits grouped per (day, url) like the SQL daily query, for the shared aggregate
+export function visitDays(period: MockPeriod = {}): DayVisitRow[] {
+  const byUrlDay = new Map<string, DayVisitRow>()
+  for (const item of visibleItems()) {
+    for (const visit of MOCK_VISITS.get(item.id) ?? []) {
+      const day = isoDay(visit.visitTime)
+      if (!dayInPeriod(day, period)) continue
+      const key = `${day}\u0000${item.url}`
+      const row = byUrlDay.get(key) ?? { day, url: item.url, title: item.title, visits: 0, lastVisit: 0 }
+      row.visits += 1
+      row.lastVisit = Math.max(row.lastVisit, visit.visitTime)
+      byUrlDay.set(key, row)
+    }
+  }
+  return [...byUrlDay.values()]
 }
 
-export type MockPeriod = { month?: string; year?: string }
+// raw visit times in the period, for the stats buckets
+export function visitTimes(period: MockPeriod = {}): number[] {
+  const times: number[] = []
+  for (const item of visibleItems()) {
+    for (const visit of MOCK_VISITS.get(item.id) ?? []) {
+      if (dayInPeriod(isoDay(visit.visitTime), period)) times.push(visit.visitTime)
+    }
+  }
+  return times
+}
 
 // day ('YYYY-MM-DD') matches a month ('YYYY-MM') or a year ('YYYY'); month wins
 export function dayInPeriod(day: string, { month, year }: MockPeriod = {}): boolean {

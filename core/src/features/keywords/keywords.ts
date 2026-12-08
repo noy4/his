@@ -1,50 +1,22 @@
-import { parseSearchQuery } from './parse.ts'
 import { getKeywordRows, getKeywordVisitDays } from './getKeywordRows.ts'
+import { keywordsStatsFrom } from './aggregate.ts'
 import type { KeywordStats, KeywordSearchParams } from './types.ts'
 import type { StatsParams } from '../history/types.ts'
-import type { Period } from '../../db/query/filters.ts'
 import type { HistoryItem } from '../../types.ts'
 import { clampLimit, decodeCursor, paginate } from '../../db/query/paging.ts'
 import type { Page } from '../../db/query/paging.ts'
 import type { KyselyDb } from '../../db/db.ts'
 
 // Keywords read API: keywordsStats (aggregate) + keywordsSearch (paged list).
+// The counting itself lives in aggregate.ts, shared with the WebUI mock.
 
 /** Search totals + daily counts (month-scoped when given). */
 export async function keywordsStats(db: KyselyDb, params: StatsParams = {}): Promise<KeywordStats> {
-  const terms = new Set<string>()
-  let searches = 0
-  let firstVisit = 0
-  let lastVisit = 0
-
-  for (const { item, info } of await getKeywordRows(db, params)) {
-    searches += item.visitCount
-    terms.add(info.term.toLowerCase())
-    firstVisit = (firstVisit === 0 || item.firstVisit < firstVisit) ? item.firstVisit : firstVisit
-    lastVisit = Math.max(lastVisit, item.lastVisit)
-  }
-
-  return {
-    totals: {
-      searches,
-      keywords: terms.size,
-      firstVisit,
-      lastVisit,
-    },
-    byDay: await keywordsByDay(db, params),
-  }
-}
-
-// daily search counts; parseSearchQuery drops LIKE matches that are not real search URLs
-async function keywordsByDay(db: KyselyDb, period: Period): Promise<KeywordStats['byDay']> {
-  const byDay = new Map<string, number>()
-  for (const row of await getKeywordVisitDays(db, period)) {
-    if (parseSearchQuery(row.url) === null) continue
-    byDay.set(row.day, (byDay.get(row.day) ?? 0) + row.visits)
-  }
-  return [...byDay.entries()]
-    .map(([day, visits]) => ({ day, visits }))
-    .sort((a, b) => a.day.localeCompare(b.day))
+  const [rows, visitDays] = await Promise.all([
+    getKeywordRows(db, params),
+    getKeywordVisitDays(db, params),
+  ])
+  return keywordsStatsFrom(rows, visitDays)
 }
 
 /** Paged search terms as HistoryItems, one per term (newest first, month optional). */

@@ -1,5 +1,5 @@
 import { sql, type Expression, type ExpressionBuilder, type SqlBool } from 'kysely'
-import type { EpochMs, HistoryItem } from '../../types.ts'
+import type { DayVisitRow, EpochMs, HistoryItem } from '../../types.ts'
 import { hiddenExcluded, periodRange, timeWindow, type Period } from './filters.ts'
 import type { KyselyDb } from '../db.ts'
 import type { DB } from '../schema.ts'
@@ -79,13 +79,7 @@ function urlScopedRows(
     .execute()
 }
 
-export interface UrlDayRow {
-  day: string
-  url: string
-  title: string | null
-  visits: number
-  lastVisit: EpochMs
-}
+export type UrlDayRow = DayVisitRow
 
 // per-(day, url) visit counts + last visit time, for the daily charts.
 // Callers still classify each URL themselves (YouTube kind, real search host, ...).
