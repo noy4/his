@@ -9,10 +9,11 @@ import { useModel } from './lib/useModel'
 
 const NAV_ITEMS = navItems(VIEW_PLUGINS)
 const VIEWS = viewItems(NAV_ITEMS)
+const VIEW_NAMES = VIEWS.map((view) => view.name)
 
 export default function App() {
-  const app = useModel(() => new AppModel())
-  const CurrentView = VIEWS.find((v) => v.name === app.view.value)?.View
+  const app = useModel(() => new AppModel({ views: VIEW_NAMES }))
+  const CurrentView = VIEWS.find((v) => v.name === app.route.view.value)?.View
 
   return (
     <Root>
@@ -63,7 +64,7 @@ function Brand() {
 }
 
 function ViewNav({ app }: { app: AppModel }) {
-  const view = app.view.value
+  const view = app.route.view.value
 
   return (
     <ViewNavRoot>
@@ -75,7 +76,7 @@ function ViewNav({ app }: { app: AppModel }) {
               key={item.name}
               view={item}
               active={view === item.name}
-              onClick={() => app.setView(item.name)}
+              onClick={() => app.route.set(item.name)}
             />
           ),
       )}
