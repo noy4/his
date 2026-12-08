@@ -1,40 +1,20 @@
 import { signal } from '@preact/signals-react'
-import type { GithubStats, GithubVisitKind, HistoryItem } from '@his/core'
+import type { GithubStats, GithubVisitKind, StatsParams } from '@his/core'
 import type { RpcCall } from '@/lib/rpc-transport'
-import { PeriodModel } from '@/lib/period/period.model'
-import { SentinelModel } from '@/lib/sentinel/sentinel.model'
+import { INSIGHTS_PAGE_SIZE, InsightsModel } from '@/lib/insights/insights.model'
 import { githubApi } from './api'
 
 export type GithubFilter = { owner: string; repo?: string } | null
 
-const PAGE = 30
-
-export class GithubModel {
+export class GithubModel extends InsightsModel<GithubStats> {
   readonly api: ReturnType<typeof githubApi>
-  readonly period: PeriodModel
-  readonly stats = signal<GithubStats | null>(null)
   readonly filter = signal<GithubFilter>(null)
   readonly kind = signal<GithubVisitKind>('repo')
-  readonly visits = signal<HistoryItem[]>([])
-  readonly nextCursor = signal<string | null>(null)
-  readonly sentinel: SentinelModel
   readonly view = signal('card')
-  #statsReq = 0
-  #visitsReq = 0
 
   constructor(rpc: RpcCall) {
+    super()
     this.api = githubApi(rpc)
-    this.period = new PeriodModel({ onChange: () => this.reload() })
-    this.sentinel = new SentinelModel({
-      onLoad: () => this.loadMore(),
-      ready: () => this.nextCursor.value !== null
-        && this.visits.value.length > 0,
-    })
-  }
-
-  subscribe(): () => void {
-    this.reload()
-    return this.sentinel.subscribe()
   }
 
   setFilter(next: GithubFilter): void {
@@ -52,33 +32,19 @@ export class GithubModel {
     this.view.value = next
   }
 
-  loadMore(): void {
-    this.loadVisits({ append: true })
+  protected fetchStats(scope: StatsParams): Promise<GithubStats> {
+    return this.api.stats(scope)
   }
 
-  async reload(): Promise<void> {
-    const id = ++this.#statsReq
-    const visits = this.loadVisits()
-    const result = await this.api.stats(this.period.scope)
-    if (id === this.#statsReq) this.stats.value = result
-    await visits
-  }
-
-  async loadVisits({ append = false }: { append?: boolean } = {}): Promise<void> {
-    const id = ++this.#visitsReq
-    const cursor = append ? this.nextCursor.value ?? undefined : undefined
-    if (append && !cursor) return
+  protected fetchPage(scope: StatsParams, cursor: string | undefined) {
     const f = this.filter.value
-    const page = await this.api.search({
-      ...this.period.scope,
+    return this.api.search({
+      ...scope,
       owner: f?.owner,
       repo: f?.repo,
       kind: this.kind.value,
       cursor,
-      limit: PAGE,
+      limit: INSIGHTS_PAGE_SIZE,
     })
-    if (id !== this.#visitsReq) return
-    this.visits.value = append ? [...this.visits.value, ...page.items] : page.items
-    this.nextCursor.value = page.nextCursor
   }
 }

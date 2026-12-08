@@ -1,38 +1,18 @@
 import { signal } from '@preact/signals-react'
-import type { HistoryItem, YoutubeStats, YoutubeVisitKind } from '@his/core'
+import type { StatsParams, YoutubeStats, YoutubeVisitKind } from '@his/core'
 import type { RpcCall } from '@/lib/rpc-transport'
-import { PeriodModel } from '@/lib/period/period.model'
-import { SentinelModel } from '@/lib/sentinel/sentinel.model'
+import { INSIGHTS_PAGE_SIZE, InsightsModel } from '@/lib/insights/insights.model'
 import { youtubeApi } from './api'
 
-const PAGE = 30
-
-export class YoutubeModel {
+export class YoutubeModel extends InsightsModel<YoutubeStats> {
   readonly api: ReturnType<typeof youtubeApi>
-  readonly period: PeriodModel
-  readonly stats = signal<YoutubeStats | null>(null)
   readonly kind = signal<YoutubeVisitKind>('video')
-  readonly visits = signal<HistoryItem[]>([])
-  readonly nextCursor = signal<string | null>(null)
-  readonly sentinel: SentinelModel
   readonly view = signal('card')
   readonly grouped = signal(true)
-  #statsReq = 0
-  #visitsReq = 0
 
   constructor(rpc: RpcCall) {
+    super()
     this.api = youtubeApi(rpc)
-    this.period = new PeriodModel({ onChange: () => this.reload() })
-    this.sentinel = new SentinelModel({
-      onLoad: () => this.loadMore(),
-      ready: () => this.nextCursor.value !== null
-        && this.visits.value.length > 0,
-    })
-  }
-
-  subscribe(): () => void {
-    this.reload()
-    return this.sentinel.subscribe()
   }
 
   setKind(next: YoutubeVisitKind): void {
@@ -49,30 +29,16 @@ export class YoutubeModel {
     this.grouped.value = next
   }
 
-  loadMore(): void {
-    this.loadVisits({ append: true })
+  protected fetchStats(scope: StatsParams): Promise<YoutubeStats> {
+    return this.api.stats(scope)
   }
 
-  async reload(): Promise<void> {
-    const id = ++this.#statsReq
-    const visits = this.loadVisits()
-    const result = await this.api.stats(this.period.scope)
-    if (id === this.#statsReq) this.stats.value = result
-    await visits
-  }
-
-  async loadVisits({ append = false }: { append?: boolean } = {}): Promise<void> {
-    const id = ++this.#visitsReq
-    const cursor = append ? this.nextCursor.value ?? undefined : undefined
-    if (append && !cursor) return
-    const page = await this.api.search({
-      ...this.period.scope,
+  protected fetchPage(scope: StatsParams, cursor: string | undefined) {
+    return this.api.search({
+      ...scope,
       kind: this.kind.value,
       cursor,
-      limit: PAGE,
+      limit: INSIGHTS_PAGE_SIZE,
     })
-    if (id !== this.#visitsReq) return
-    this.visits.value = append ? [...this.visits.value, ...page.items] : page.items
-    this.nextCursor.value = page.nextCursor
   }
 }
