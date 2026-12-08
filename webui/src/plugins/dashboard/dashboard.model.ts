@@ -1,16 +1,17 @@
 import { signal } from '@preact/signals-react'
-import type { HisApi, Stats } from '@/app/api'
+import type { Stats } from '@/app/api'
+import type { RpcCall } from '@/lib/rpc-transport'
 import { PeriodModel } from '@/lib/period/period.model'
 
 export class DashboardModel {
-  readonly api: HisApi
+  readonly rpc: RpcCall
   readonly period: PeriodModel
   readonly stats = signal<Stats | null>(null)
   #request = 0
   #started = false
 
-  constructor(api: HisApi) {
-    this.api = api
+  constructor(rpc: RpcCall) {
+    this.rpc = rpc
     this.period = new PeriodModel({ onChange: () => this.reload() })
   }
 
@@ -23,7 +24,7 @@ export class DashboardModel {
 
   async reload(): Promise<void> {
     const id = ++this.#request
-    const result = await this.api.history.stats({ month: this.period.month })
+    const result = await this.rpc<Stats>('history.stats', { month: this.period.month })
     if (id === this.#request) this.stats.value = result
   }
 }

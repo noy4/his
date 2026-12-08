@@ -8,7 +8,7 @@ import { ALL_TIME_DAYS, dailySeries } from '@/lib/time-series'
 import { isLocalDomain } from '@/lib/domain'
 import { fmtNum } from '@/lib/format'
 import { useModel } from '@/lib/useModel'
-import type { AppModel } from '@/app/app'
+import type { ViewContext } from '../types'
 import CalendarIcon from '~icons/mdi/calendar-range'
 import EyeIcon from '~icons/mdi/eye-outline'
 import LinkIcon from '~icons/mdi/link-variant'
@@ -28,8 +28,8 @@ import {
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-export function Dashboard({ app }: { app: AppModel }) {
-  const dashboard = useModel(() => new DashboardModel(app.api))
+export function Dashboard({ app }: { app: ViewContext }) {
+  const dashboard = useModel(() => new DashboardModel(app.rpc))
   const stats = dashboard.stats.value
 
   if (!stats) {

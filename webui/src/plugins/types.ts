@@ -13,6 +13,8 @@ export interface ViewPlugin {
   name: string
   label: string
   icon: IconComponent
+  // 'primary' renders before Visits/URLs; omitted means 'tools'
+  category?: 'primary' | 'tools'
   View: (props: { app: ViewContext }) => ReactNode
   mock?: PluginMock
 }

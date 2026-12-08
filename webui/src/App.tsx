@@ -1,14 +1,13 @@
 import type { IconComponent } from '@/components/icons'
 import { cn } from 'cn'
 import { AppModel } from '@/app/app'
-import { Dashboard } from '@/views/dashboard/Dashboard'
 import { Urls } from '@/views/urls/Urls'
 import { Sources } from '@/views/sources/Sources'
 import { Visits } from '@/views/visits/Visits'
 import { Settings } from '@/views/settings/Settings'
 import { VIEW_PLUGINS } from '@/plugins/registry'
+import type { ViewPlugin } from '@/plugins/types'
 import type { ReactNode } from 'react'
-import ChartBoxOutline from '~icons/mdi/chart-box-outline'
 import Cog from '~icons/mdi/cog-outline'
 import DatabaseImport from '~icons/mdi/database-import'
 import LinkVariant from '~icons/mdi/link-variant'
@@ -24,17 +23,24 @@ type ViewDef = {
 
 type NavItem = ViewDef | { type: 'divider' }
 
-const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: ChartBoxOutline, content: Dashboard },
-  { id: 'visits', label: 'Visits', icon: History, content: Visits },
-  { id: 'urls', label: 'URLs', icon: LinkVariant, content: Urls },
-  { type: 'divider' },
-  ...VIEW_PLUGINS.map((plugin): ViewDef => ({
+function pluginView(plugin: ViewPlugin): ViewDef {
+  return {
     id: plugin.name,
     label: plugin.label,
     icon: plugin.icon,
     content: plugin.View,
-  })),
+  }
+}
+
+const PRIMARY_PLUGINS = VIEW_PLUGINS.filter((p) => p.category === 'primary').map(pluginView)
+const TOOL_PLUGINS = VIEW_PLUGINS.filter((p) => p.category !== 'primary').map(pluginView)
+
+const NAV_ITEMS: NavItem[] = [
+  ...PRIMARY_PLUGINS,
+  { id: 'visits', label: 'Visits', icon: History, content: Visits },
+  { id: 'urls', label: 'URLs', icon: LinkVariant, content: Urls },
+  { type: 'divider' },
+  ...TOOL_PLUGINS,
   { type: 'divider' },
   { id: 'sources', label: 'Sources', icon: DatabaseImport, content: Sources },
   { id: 'settings', label: 'Settings', icon: Cog, content: Settings },
