@@ -1,12 +1,12 @@
 import { signal } from '@preact/signals-react'
-import type { HisApi, HistoryItem, Stats } from '@/app/api'
+import type { HistoryItem, SearchPage, SearchParams, Stats } from '@/app/api'
+import type { RpcCall } from '@/lib/rpc-transport'
 import { FilterModel } from '@/lib/signal/filter'
 import { SentinelModel } from '@/lib/sentinel/sentinel.model'
 
 const PAGE_SIZE = 60
 
 export class UrlsModel {
-  readonly api: HisApi
   readonly filters = new FilterModel()
   readonly items = signal<HistoryItem[]>([])
   readonly cursor = signal<string | null>(null)
@@ -14,10 +14,11 @@ export class UrlsModel {
   readonly done = signal(false)
   readonly sentinel: SentinelModel
   readonly view = signal('list')
+  #rpc: RpcCall
   #pending: Promise<void> = Promise.resolve()
 
-  constructor(api: HisApi) {
-    this.api = api
+  constructor(rpc: RpcCall) {
+    this.#rpc = rpc
     this.sentinel = new SentinelModel({
       onLoad: () => this.loadMore(),
       ready: () => !this.done.value && this.items.value.length > 0,
@@ -56,7 +57,7 @@ export class UrlsModel {
   }
 
   stats(): Promise<Stats> {
-    return this.api.history.stats()
+    return this.#rpc<Stats>('history.stats')
   }
 
   private fetchNext(): Promise<void> {
@@ -69,13 +70,14 @@ export class UrlsModel {
     if (this.loading.value || this.done.value) return
     this.loading.value = true
     try {
-      const page = await this.api.history.search({
+      const params: SearchParams = {
         query: this.filters.query.value || undefined,
         from: this.filters.from.value ?? undefined,
         to: this.filters.to.value ?? undefined,
         cursor: this.cursor.value ?? undefined,
         limit: PAGE_SIZE,
-      })
+      }
+      const page = await this.#rpc<SearchPage>('history.search', params)
       const known = new Set(this.items.value.map((it) => it.id))
       const fresh = page.items.filter((it) => !known.has(it.id))
       this.items.value = [...this.items.value, ...fresh]

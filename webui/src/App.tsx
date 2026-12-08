@@ -1,7 +1,6 @@
 import type { IconComponent } from '@/components/icons'
 import { cn } from 'cn'
 import { AppModel } from '@/app/app'
-import { Urls } from '@/views/urls/Urls'
 import { Sources } from '@/views/sources/Sources'
 import { Settings } from '@/views/settings/Settings'
 import { VIEW_PLUGINS } from '@/plugins/registry'
@@ -9,7 +8,6 @@ import type { ViewPlugin } from '@/plugins/types'
 import type { ReactNode } from 'react'
 import Cog from '~icons/mdi/cog-outline'
 import DatabaseImport from '~icons/mdi/database-import'
-import LinkVariant from '~icons/mdi/link-variant'
 import History from '~icons/mdi/history'
 import { useModel } from './lib/useModel'
 
@@ -36,7 +34,6 @@ const TOOL_PLUGINS = VIEW_PLUGINS.filter((p) => p.category !== 'primary').map(pl
 
 const NAV_ITEMS: NavItem[] = [
   ...PRIMARY_PLUGINS,
-  { id: 'urls', label: 'URLs', icon: LinkVariant, content: Urls },
   { type: 'divider' },
   ...TOOL_PLUGINS,
   { type: 'divider' },

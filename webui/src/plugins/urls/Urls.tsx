@@ -1,6 +1,6 @@
 import { useModel } from '@/lib/useModel'
 import { isoDay, relativeDateLabel } from '@/lib/date'
-import { AppModel } from '@/app/app'
+import type { ViewContext } from '../types'
 import { UrlsModel } from './urls.model'
 import { SearchBar } from '@/components/SearchBar'
 import { HistoryItemRow } from '@/components/view/HistoryRow'
@@ -15,7 +15,7 @@ import type { HistoryItem } from '@/app/api'
 import ListIcon from '~icons/mdi/format-list-bulleted'
 import GridIcon from '~icons/mdi/view-grid-outline'
 
-export function Urls({ app }: { app: AppModel }) {
+export function Urls({ app }: { app: ViewContext }) {
   const {
     items,
     filters,
@@ -24,7 +24,7 @@ export function Urls({ app }: { app: AppModel }) {
     sentinel,
     view,
     setView,
-  } = useModel(() => new UrlsModel(app.api))
+  } = useModel(() => new UrlsModel(app.rpc))
   const { attach } = sentinel
 
   const groups = groupByDay(items.value)
