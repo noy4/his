@@ -1,11 +1,9 @@
 import type { IconComponent } from '@/components/icons'
 import { cn } from 'cn'
 import { AppModel } from '@/app/app'
-import { Settings } from '@/views/settings/Settings'
 import { VIEW_PLUGINS } from '@/plugins/registry'
 import type { ViewPlugin } from '@/plugins/types'
 import type { ReactNode } from 'react'
-import Cog from '~icons/mdi/cog-outline'
 import History from '~icons/mdi/history'
 import { useModel } from './lib/useModel'
 
@@ -28,14 +26,13 @@ function pluginView(plugin: ViewPlugin): ViewDef {
 }
 
 const PRIMARY_PLUGINS = VIEW_PLUGINS.filter((p) => p.category === 'primary').map(pluginView)
-const TOOL_PLUGINS = VIEW_PLUGINS.filter((p) => p.category !== 'primary').map(pluginView)
+const TOOL_PLUGINS = VIEW_PLUGINS.filter((p) => p.category !== 'primary' && p.category !== 'utility').map(pluginView)
+const UTILITY_PLUGINS = VIEW_PLUGINS.filter((p) => p.category === 'utility').map(pluginView)
 
 const NAV_ITEMS: NavItem[] = [
   ...PRIMARY_PLUGINS,
-  { type: 'divider' },
-  ...TOOL_PLUGINS,
-  { type: 'divider' },
-  { id: 'settings', label: 'Settings', icon: Cog, content: Settings },
+  ...(TOOL_PLUGINS.length > 0 ? [{ type: 'divider' as const }, ...TOOL_PLUGINS] : []),
+  ...(UTILITY_PLUGINS.length > 0 ? [{ type: 'divider' as const }, ...UTILITY_PLUGINS] : []),
 ]
 
 const VIEWS = NAV_ITEMS.filter((item): item is ViewDef => !('type' in item))

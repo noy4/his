@@ -1,13 +1,13 @@
 import { useModel } from '@/lib/useModel'
-import { AppModel } from '@/app/app'
+import type { ViewContext } from '../types'
 import { SettingsModel, parsePatterns } from './settings.model'
 import { ViewRoot } from '@/components/view/ViewRoot'
 import { buttonPrimary } from '@/components/ui/button'
 import { cn } from 'cn'
 import type { ComponentProps, ReactNode } from 'react'
 
-export function Settings({ app }: { app: AppModel }) {
-  const model = useModel(() => new SettingsModel(app.api))
+export function Settings({ app }: { app: ViewContext }) {
+  const model = useModel(() => new SettingsModel(app.rpc))
   const text = model.text.value
   const saving = model.saving.value
   const status = model.status.value

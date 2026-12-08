@@ -1,16 +1,17 @@
 import { signal } from '@preact/signals-react'
-import type { HisApi } from '@/app/api'
+import type { SettingsInfo } from '@/app/api'
+import type { RpcCall } from '@/lib/rpc-transport'
 
 export class SettingsModel {
   readonly text = signal('')
   readonly saving = signal(false)
   readonly status = signal<string | null>(null)
   readonly hiddenUrlCount = signal<number | null>(null)
-  #api: Pick<HisApi, 'settings'>
+  #rpc: RpcCall
   #started = false
 
-  constructor(api: HisApi) {
-    this.#api = api
+  constructor(rpc: RpcCall) {
+    this.#rpc = rpc
   }
 
   subscribe() {
@@ -27,7 +28,7 @@ export class SettingsModel {
 
   async reload(): Promise<void> {
     try {
-      const info = await this.#api.settings.get()
+      const info = await this.#rpc<SettingsInfo>('settings.get')
       this.text.value = (info.hidden_patterns ?? []).join('\n')
       this.hiddenUrlCount.value = info.hidden_url_count
     } catch {
@@ -40,7 +41,7 @@ export class SettingsModel {
     this.saving.value = true
     this.status.value = null
     try {
-      const info = await this.#api.settings.set({ hidden_patterns: parsePatterns(this.text.value) })
+      const info = await this.#rpc<SettingsInfo>('settings.set', { hidden_patterns: parsePatterns(this.text.value) })
       this.text.value = (info.hidden_patterns ?? []).join('\n')
       this.hiddenUrlCount.value = info.hidden_url_count
       this.status.value = 'Saved'
