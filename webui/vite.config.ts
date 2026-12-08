@@ -11,7 +11,8 @@ const SERVE = 'http://127.0.0.1:4477'
 
 // https://vite.dev/config/
 export default defineConfig({
-  devtools: true,
+  // DevTools starts a server during `vite build` too, so `pnpm build` never exits; keep it dev-only
+  devtools: { apply: 'serve' },
   server: {
     proxy: {
       // origin=SERVE so the server's Origin gate accepts the dev page
