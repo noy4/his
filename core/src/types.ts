@@ -17,6 +17,12 @@ export type Transition = (typeof TRANSITIONS)[number]
 
 export type EpochMs = number
 
+/** One cursor-paged slice of a list query. */
+export interface Page<T> {
+  items: T[]
+  nextCursor: string | null
+}
+
 export interface HistoryItem {
   id: number
   url: string

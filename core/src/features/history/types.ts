@@ -1,5 +1,4 @@
-import type { EpochMs, HistoryItem, HistoryVisit } from '../../types.ts'
-import type { Page } from '../../db/query/paging.ts'
+import type { EpochMs, HistoryItem, HistoryVisit, Page } from '../../types.ts'
 
 export interface StatsParams {
   month?: string

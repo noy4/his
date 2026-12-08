@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict'
 import type { RpcCall } from '@/lib/rpc-call'
 
 type Handler = (params?: any) => Promise<unknown>
@@ -10,7 +9,7 @@ export function rpcOf(arg: string | Record<string, Handler>, handler?: Handler):
   const handlers = typeof arg === 'string' ? { [arg]: handler } : arg
   return async <R>(method: string, params?: unknown): Promise<R> => {
     const fn = handlers[method]
-    assert.ok(fn, `unexpected rpc: ${method}`)
+    if (fn === undefined) throw new Error(`unexpected rpc: ${method}`)
     return await fn(params) as R
   }
 }

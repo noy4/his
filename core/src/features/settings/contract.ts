@@ -1,4 +1,4 @@
-import type { SettingsInfo, SettingsPatch } from './settings.ts'
+import type { SettingsInfo, SettingsPatch } from './types.ts'
 
 /** RPC methods owned by the settings feature. */
 export interface SettingsRpcContract {

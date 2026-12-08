@@ -1,7 +1,6 @@
-/// <reference types="node" />
-import assert from 'node:assert/strict'
-import { describe, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { HistoryItem, SearchPage, StatsParams } from '@his/core'
+import { flush } from '@/testing/flush'
 import { InsightsModel } from './insights.model'
 
 interface Stats { visits: number }
@@ -25,8 +24,6 @@ function deferred<T>() {
 }
 
 // let pending continuations finish
-const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
-
 class TestInsightsModel extends InsightsModel<Stats> {
   readonly statsCalls: StatsParams[] = []
   readonly pageCalls: { scope: StatsParams; cursor: string | undefined }[] = []
@@ -55,14 +52,14 @@ describe('InsightsModel', () => {
       : { items: [item(1)], nextCursor: 'next' }
 
     await model.reload()
-    assert.equal(model.stats.value?.visits, 0)
-    assert.deepEqual(model.visits.value.map((v) => v.id), [1])
-    assert.equal(model.nextCursor.value, 'next')
+    expect(model.stats.value?.visits).toBe(0)
+    expect(model.visits.value.map((v) => v.id)).toEqual([1])
+    expect(model.nextCursor.value).toBe('next')
 
     await model.loadMore()
-    assert.deepEqual(model.visits.value.map((v) => v.id), [1, 2])
-    assert.equal(model.nextCursor.value, null)
-    assert.deepEqual(model.pageCalls.map((c) => c.cursor), [undefined, 'next'])
+    expect(model.visits.value.map((v) => v.id)).toEqual([1, 2])
+    expect(model.nextCursor.value).toBeNull()
+    expect(model.pageCalls.map((c) => c.cursor)).toEqual([undefined, 'next'])
   })
 
   it('passes the current period scope to both calls', async () => {
@@ -70,18 +67,18 @@ describe('InsightsModel', () => {
     const month = model.period.scope
 
     await model.reload()
-    assert.deepEqual(model.statsCalls.at(-1), month)
-    assert.deepEqual(model.pageCalls.at(-1)?.scope, month)
+    expect(model.statsCalls.at(-1)).toEqual(month)
+    expect(model.pageCalls.at(-1)?.scope).toEqual(month)
 
     model.period.setMode('year')
     await flush()
-    assert.deepEqual(model.statsCalls.at(-1), { year: model.period.yearKey.value })
-    assert.deepEqual(model.pageCalls.at(-1)?.scope, { year: model.period.yearKey.value })
+    expect(model.statsCalls.at(-1)).toEqual({ year: model.period.yearKey.value })
+    expect(model.pageCalls.at(-1)?.scope).toEqual({ year: model.period.yearKey.value })
 
     model.period.setMode('all')
     await flush()
-    assert.deepEqual(model.statsCalls.at(-1), {})
-    assert.deepEqual(model.pageCalls.at(-1)?.scope, {})
+    expect(model.statsCalls.at(-1)).toEqual({})
+    expect(model.pageCalls.at(-1)?.scope).toEqual({})
   })
 
   it('keeps the newest stats response when requests overlap', async () => {
@@ -101,7 +98,7 @@ describe('InsightsModel', () => {
     first.resolve({ visits: 1 })
     await a
 
-    assert.equal(model.stats.value?.visits, 2)
+    expect(model.stats.value?.visits).toBe(2)
   })
 
   it('drops a page that resolves after a newer one', async () => {
@@ -121,7 +118,7 @@ describe('InsightsModel', () => {
     first.resolve({ items: [item(1)], nextCursor: 'stale' })
     await a
 
-    assert.deepEqual(model.visits.value.map((v) => v.id), [2])
-    assert.equal(model.nextCursor.value, null)
+    expect(model.visits.value.map((v) => v.id)).toEqual([2])
+    expect(model.nextCursor.value).toBeNull()
   })
 })

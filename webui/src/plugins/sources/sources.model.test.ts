@@ -1,9 +1,7 @@
-/// <reference types="node" />
-import assert from 'node:assert/strict'
-import { setImmediate } from 'node:timers/promises'
-import { afterEach, describe, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SyncSummary } from '@/app/api'
 import { rpcOf } from '@/testing/rpc'
+import { flush } from '@/testing/flush'
 import { SourcesModel } from './sources.model.ts'
 
 const summary: SyncSummary = {
@@ -31,12 +29,12 @@ describe('SourcesModel sync status', () => {
     }))
     try {
       const unsubscribe = model.subscribe()
-      await setImmediate()
-      assert.equal(model.error.value, 'First source failed\nSecond source failed')
+      await flush()
+      expect(model.error.value).toBe('First source failed\nSecond source failed')
       status = success
       vi.advanceTimersByTime(30_000)
-      await setImmediate()
-      assert.equal(model.error.value, null)
+      await flush()
+      expect(model.error.value).toBeNull()
       unsubscribe()
     } finally {
       vi.useRealTimers()
@@ -54,18 +52,18 @@ describe('SourcesModel sync status', () => {
     }))
     try {
       const unsubscribe = model.subscribe()
-      await setImmediate()
-      assert.deepEqual(model.lastSync.value, failed)
+      await flush()
+      expect(model.lastSync.value).toEqual(failed)
       status = success
       vi.advanceTimersByTime(30_000)
-      await setImmediate()
-      assert.deepEqual(model.lastSync.value, success)
+      await flush()
+      expect(model.lastSync.value).toEqual(success)
       unsubscribe()
       vi.advanceTimersByTime(30_000)
-      assert.equal(calls, 2)
+      expect(calls).toBe(2)
       const again = model.subscribe()
-      await setImmediate()
-      assert.equal(calls, 3)
+      await flush()
+      expect(calls).toBe(3)
       again()
     } finally {
       vi.useRealTimers()
@@ -88,14 +86,14 @@ describe('SourcesModel sync status', () => {
     const first = model.subscribe()
     first()
     const second = model.subscribe()
-    await setImmediate()
+    await flush()
     resolveFirst(failed)
-    await setImmediate()
-    assert.deepEqual(model.lastSync.value, success)
+    await flush()
+    expect(model.lastSync.value).toEqual(success)
     second()
     const third = model.subscribe()
-    await setImmediate()
-    assert.deepEqual(model.lastSync.value, success)
+    await flush()
+    expect(model.lastSync.value).toEqual(success)
     third()
   })
 
@@ -110,15 +108,15 @@ describe('SourcesModel sync status', () => {
     }))
     const unsubscribe = model.subscribe()
     try {
-      await setImmediate()
+      await flush()
       model.syncSelected()
-      await setImmediate()
-      assert.deepEqual(model.lastSync.value, failed)
-      assert.equal(model.running.value, false)
+      await flush()
+      expect(model.lastSync.value).toEqual(failed)
+      expect(model.running.value).toBe(false)
       model.syncSelected()
-      await setImmediate()
-      assert.deepEqual(model.lastSync.value, success)
-      assert.equal(model.error.value, null)
+      await flush()
+      expect(model.lastSync.value).toEqual(success)
+      expect(model.error.value).toBeNull()
     } finally {
       unsubscribe()
     }
@@ -134,15 +132,15 @@ describe('SourcesModel sync status', () => {
     }))
     const unsubscribe = model.subscribe()
     try {
-      await setImmediate()
+      await flush()
       model.syncSelected()
-      await setImmediate()
-      assert.equal(model.error.value, 'RPC failed')
-      assert.deepEqual(model.lastSync.value, success)
+      await flush()
+      expect(model.error.value).toBe('RPC failed')
+      expect(model.lastSync.value).toEqual(success)
       model.syncSelected()
-      await setImmediate()
-      assert.equal(model.error.value, 'First source failed\nSecond source failed')
-      assert.deepEqual(model.lastSync.value, summary)
+      await flush()
+      expect(model.error.value).toBe('First source failed\nSecond source failed')
+      expect(model.lastSync.value).toEqual(summary)
     } finally {
       unsubscribe()
     }
@@ -158,13 +156,13 @@ describe('SourcesModel sync status', () => {
     }))
     const unsubscribe = model.subscribe()
     try {
-      await setImmediate()
+      await flush()
       shouldFail = true
       model.syncSelected()
-      await setImmediate()
-      assert.deepEqual(model.lastSync.value, failed)
-      assert.equal(model.error.value, 'Could not refresh sources')
-      assert.equal(model.running.value, false)
+      await flush()
+      expect(model.lastSync.value).toEqual(failed)
+      expect(model.error.value).toBe('Could not refresh sources')
+      expect(model.running.value).toBe(false)
     } finally {
       unsubscribe()
     }

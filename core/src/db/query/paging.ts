@@ -2,10 +2,7 @@ import type { EpochMs } from '../../types.ts'
 
 // Cursor paging primitives shared by all list queries.
 
-export interface Page<T> {
-  items: T[]
-  nextCursor: string | null
-}
+export type { Page } from '../../types.ts'
 
 const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 200

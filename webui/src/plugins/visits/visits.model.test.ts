@@ -1,9 +1,8 @@
-/// <reference types="node" />
-import assert from 'node:assert/strict'
-import { afterEach, describe, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { batch } from '@preact/signals-react'
 import type { HistoryVisit, SearchParams, SearchVisitsPage } from '@/app/api'
 import { rpcOf } from '@/testing/rpc'
+import { flush } from '@/testing/flush'
 import { UrlsModel } from '../urls/urls.model.ts'
 import { VisitsModel } from './visits.model.ts'
 
@@ -18,8 +17,6 @@ function deferred<T>() {
 }
 
 // let pending rpc continuations and effects finish
-const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
-
 afterEach(() => {
   vi.useRealTimers()
 })
@@ -37,13 +34,13 @@ describe('VisitsModel', () => {
     await model.reload()
     await model.loadMore()
     await model.loadMore()
-    assert.deepEqual(model.items.value.map((item) => item.id), [3, 2, 1])
-    assert.deepEqual(model.items.value.map((item) => item.visitCount), [3, 3, 3])
-    assert.equal(calls.length, 2)
-    assert.equal(calls[1]?.cursor, 'next')
-    assert.equal(calls[0]?.limit, 60)
-    assert.equal(model.done.value, true)
-    assert.equal(model.loading.value, false)
+    expect(model.items.value.map((item) => item.id)).toEqual([3, 2, 1])
+    expect(model.items.value.map((item) => item.visitCount)).toEqual([3, 3, 3])
+    expect(calls.length).toBe(2)
+    expect(calls[1]?.cursor).toBe('next')
+    expect(calls[0]?.limit).toBe(60)
+    expect(model.done.value).toBe(true)
+    expect(model.loading.value).toBe(false)
   })
 
   it('does not start another page request while one is pending', async () => {
@@ -55,10 +52,10 @@ describe('VisitsModel', () => {
     }))
     const pending = model.reload()
     await model.loadMore()
-    assert.equal(calls, 1)
+    expect(calls).toBe(1)
     response.resolve({ items: [visit(1)], nextCursor: null })
     await pending
-    assert.equal(model.items.value.length, 1)
+    expect(model.items.value.length).toBe(1)
   })
 
   it('filters by query and visit range and ignores stale responses after a change', async () => {
@@ -77,17 +74,17 @@ describe('VisitsModel', () => {
         state.from.value = 10
         state.to.value = 20
       })
-      assert.equal(calls.length, 2)
-      assert.deepEqual(calls[1], { query: 'Example', from: 10, to: 20, cursor: undefined, limit: 60 })
+      expect(calls.length).toBe(2)
+      expect(calls[1]).toEqual({ query: 'Example', from: 10, to: 20, cursor: undefined, limit: 60 })
       initial.resolve({ items: [visit(100)], nextCursor: 'old' })
       await initial.promise
-      assert.equal(model.items.value.length, 0)
-      assert.equal(model.loading.value, true)
+      expect(model.items.value.length).toBe(0)
+      expect(model.loading.value).toBe(true)
       current.resolve({ items: [visit(2, 15)], nextCursor: null })
       await current.promise
       await flush()
-      assert.deepEqual(model.items.value.map((item) => item.id), [2])
-      assert.equal(model.done.value, true)
+      expect(model.items.value.map((item) => item.id)).toEqual([2])
+      expect(model.done.value).toBe(true)
     } finally {
       unsubscribe()
     }
@@ -104,14 +101,14 @@ describe('VisitsModel', () => {
     await flush()
     unsubscribe()
     unsubscribe = model.subscribe()
-    assert.equal(calls, 1)
+    expect(calls).toBe(1)
     unsubscribe()
     state.query.value = 'new'
     unsubscribe = model.subscribe()
     try {
       await flush()
-      assert.equal(calls, 2)
-      assert.deepEqual(model.items.value.map((item) => item.id), [2])
+      expect(calls).toBe(2)
+      expect(model.items.value.map((item) => item.id)).toEqual([2])
     } finally {
       unsubscribe()
     }
@@ -123,10 +120,10 @@ describe('VisitsModel', () => {
       if (++calls === 1) throw new Error('offline')
       return { items: [], nextCursor: null }
     }))
-    await assert.rejects(model.reload(), /offline/)
-    assert.equal(model.loading.value, false)
+    await expect(model.reload()).rejects.toThrow(/offline/)
+    expect(model.loading.value).toBe(false)
     await model.loadMore()
-    assert.equal(model.done.value, true)
+    expect(model.done.value).toBe(true)
   })
 
   it('reobserves a visible sentinel after each page and stops at the final page', async () => {
@@ -163,21 +160,21 @@ describe('VisitsModel', () => {
     const unsubscribe = model.subscribe()
     try {
       await flush()
-      assert.equal(observers.length, 1)
+      expect(observers.length).toBe(1)
       failNext = true
-      await assert.rejects(model.loadMore(), /offline/)
-      assert.equal(observers.length, 1)
-      assert.equal(observers[0]!.disconnected, false)
+      await expect(model.loadMore()).rejects.toThrow(/offline/)
+      expect(observers.length).toBe(1)
+      expect(observers[0]!.disconnected).toBe(false)
       observers[0]!.intersect()
       await flush()
-      assert.equal(observers[0]!.disconnected, true)
-      assert.equal(observers.length, 2)
+      expect(observers[0]!.disconnected).toBe(true)
+      expect(observers.length).toBe(2)
       observers[1]!.intersect()
       await flush()
-      assert.equal(model.done.value, true)
-      assert.equal(observers[1]!.disconnected, true)
-      assert.equal(observers.length, 2)
-      assert.deepEqual(model.items.value.map((item) => item.id), [3, 2, 1])
+      expect(model.done.value).toBe(true)
+      expect(observers[1]!.disconnected).toBe(true)
+      expect(observers.length).toBe(2)
+      expect(model.items.value.map((item) => item.id)).toEqual([3, 2, 1])
     } finally {
       unsubscribe()
       if (original) globalThis.IntersectionObserver = original
@@ -191,29 +188,29 @@ describe('VisitsModel', () => {
     const visitsRpc = rpcOf('history.searchVisits', async () => ({ items: [], nextCursor: null }))
     const urls = new UrlsModel(urlsRpc)
     const visits = new VisitsModel(visitsRpc)
-    assert.notEqual(urls.filters, visits.filters)
+    expect(urls.filters).not.toBe(visits.filters)
 
     urls.filters.setInput(' Urls ')
     urls.filters.setRange(100, 200)
     vi.advanceTimersByTime(300)
-    assert.equal(urls.filters.query.value, 'Urls')
-    assert.equal(visits.filters.query.value, '')
-    assert.equal(visits.filters.from.value, null)
+    expect(urls.filters.query.value).toBe('Urls')
+    expect(visits.filters.query.value).toBe('')
+    expect(visits.filters.from.value).toBeNull()
 
     visits.filters.setInput(' Visits ')
     visits.filters.setRange(10, 20)
     vi.advanceTimersByTime(300)
-    assert.equal(visits.filters.query.value, 'Visits')
-    assert.equal(urls.filters.query.value, 'Urls')
-    assert.equal(urls.filters.from.value, 100)
-    assert.equal(urls.filters.to.value, 200)
+    expect(visits.filters.query.value).toBe('Visits')
+    expect(urls.filters.query.value).toBe('Urls')
+    expect(urls.filters.from.value).toBe(100)
+    expect(urls.filters.to.value).toBe(200)
 
     const nextVisits = new VisitsModel(visitsRpc)
-    assert.equal(nextVisits.filters.input.value, '')
-    assert.equal(nextVisits.filters.query.value, '')
-    assert.equal(nextVisits.filters.from.value, null)
-    assert.equal(nextVisits.filters.to.value, null)
-    assert.equal(nextVisits.items.value.length, 0)
-    assert.equal(nextVisits.cursor.value, null)
+    expect(nextVisits.filters.input.value).toBe('')
+    expect(nextVisits.filters.query.value).toBe('')
+    expect(nextVisits.filters.from.value).toBeNull()
+    expect(nextVisits.filters.to.value).toBeNull()
+    expect(nextVisits.items.value.length).toBe(0)
+    expect(nextVisits.cursor.value).toBeNull()
   })
 })

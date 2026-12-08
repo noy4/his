@@ -1,6 +1,2 @@
-export {
-  getSettings as get,
-  setSettings as set,
-  type SettingsInfo,
-  type SettingsPatch,
-} from './settings.ts'
+export { getSettings as get, setSettings as set } from './settings.ts'
+export type { SettingsInfo, SettingsPatch } from './types.ts'
