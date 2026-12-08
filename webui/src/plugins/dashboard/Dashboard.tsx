@@ -15,6 +15,7 @@ import EyeIcon from '~icons/mdi/eye-outline'
 import LinkIcon from '~icons/mdi/link-variant'
 import WebIcon from '~icons/mdi/web'
 import { ViewRoot } from '@/components/view/ViewRoot'
+import { EmptyMessage } from '@/components/view/RecentItems'
 import { RANK_MEDALS, RANK_MEDAL_COLORS } from '@/components/view/rank-medals'
 import { DashboardModel } from './dashboard.model'
 import { DashboardSkeleton } from './Dashboard.components'
@@ -83,20 +84,24 @@ export function Dashboard({ app }: { app: ViewContext }) {
             <DailyBars data={daily} avg={dailyAvg} />
           </div>
 
-          <div className="mt-3 space-y-1 border-t pt-3">
-            {!monthly && (
-              <PeriodSummary
-                firstVisit={totals.firstVisit}
-                lastVisit={totals.lastVisit}
-              />
-            )}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted">Active days</span>
-              <span className="font-mono text-xs text-muted tabular-nums">
-                {activeDays}/{activeDenom}
-              </span>
+          {totals.lastVisit === 0 ? (
+            <p className="mt-3 border-t pt-3 text-xs text-muted">No visits in this period</p>
+          ) : (
+            <div className="mt-3 space-y-1 border-t pt-3">
+              {!monthly && (
+                <PeriodSummary
+                  firstVisit={totals.firstVisit}
+                  lastVisit={totals.lastVisit}
+                />
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-muted">Active days</span>
+                <span className="font-mono text-xs text-muted tabular-nums">
+                  {activeDays}/{activeDenom}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
         </Card>
 
         <div className="grid gap-4">
@@ -112,43 +117,47 @@ export function Dashboard({ app }: { app: ViewContext }) {
 
         <Card>
           <CardTitle>Top Domains</CardTitle>
-          <ol className="space-y-1 text-sm">
-            {topDomains.map((d, i) => {
-              const top = i < 3
-              const Medal = RANK_MEDALS[i]
-              return (
-                <Fragment key={d.domain}>
-                  {i === 3 && <li aria-hidden="true" className="-mx-1 h-px bg-border-2" />}
-                  <li className="relative -mx-1 overflow-hidden rounded">
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-0 rounded-r bg-primary-soft"
-                      style={{ width: `${(d.visits / maxDomainVisits) * 100}%` }}
-                    />
-                    <div className={cn('relative flex items-center gap-2 px-1', top ? 'py-1' : 'py-0.5')}>
-                      <span className="flex w-5 shrink-0 items-center justify-center">
-                        {top && Medal ? (
-                          <Medal className={cn('size-5', RANK_MEDAL_COLORS[i])} />
-                        ) : (
-                          <span className="font-mono text-xs text-muted tabular-nums">{i + 1}</span>
-                        )}
-                      </span>
-                      <Favicon host={d.domain} size={top ? 20 : 18} />
-                      <span className={cn('min-w-0 flex-1 truncate', top ? 'font-medium text-text' : 'text-text-2')}>
-                        {d.domain}
-                      </span>
-                      {isLocalDomain(d.domain) && (
-                        <span className="shrink-0 rounded-full bg-primary-soft px-1.5 py-px text-[9px] font-medium tracking-wide text-primary uppercase">
-                          local
+          {topDomains.length === 0 ? (
+            <EmptyMessage />
+          ) : (
+            <ol className="space-y-1 text-sm">
+              {topDomains.map((d, i) => {
+                const top = i < 3
+                const Medal = RANK_MEDALS[i]
+                return (
+                  <Fragment key={d.domain}>
+                    {i === 3 && <li aria-hidden="true" className="-mx-1 h-px bg-border-2" />}
+                    <li className="relative -mx-1 overflow-hidden rounded">
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 rounded-r bg-primary-soft"
+                        style={{ width: `${(d.visits / maxDomainVisits) * 100}%` }}
+                      />
+                      <div className={cn('relative flex items-center gap-2 px-1', top ? 'py-1' : 'py-0.5')}>
+                        <span className="flex w-5 shrink-0 items-center justify-center">
+                          {top && Medal ? (
+                            <Medal className={cn('size-5', RANK_MEDAL_COLORS[i])} />
+                          ) : (
+                            <span className="font-mono text-xs text-muted tabular-nums">{i + 1}</span>
+                          )}
                         </span>
-                      )}
-                      <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{fmtNum(d.visits)}</span>
-                    </div>
-                  </li>
-                </Fragment>
-              )
-            })}
-          </ol>
+                        <Favicon host={d.domain} size={top ? 20 : 18} />
+                        <span className={cn('min-w-0 flex-1 truncate', top ? 'font-medium text-text' : 'text-text-2')}>
+                          {d.domain}
+                        </span>
+                        {isLocalDomain(d.domain) && (
+                          <span className="shrink-0 rounded-full bg-primary-soft px-1.5 py-px text-[9px] font-medium tracking-wide text-primary uppercase">
+                            local
+                          </span>
+                        )}
+                        <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{fmtNum(d.visits)}</span>
+                      </div>
+                    </li>
+                  </Fragment>
+                )
+              })}
+            </ol>
+          )}
         </Card>
 
         {!monthly && busiestDays.length > 0 && (
