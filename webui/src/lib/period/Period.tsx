@@ -12,12 +12,10 @@ const PERIOD_OPTIONS: { value: PeriodMode; label: string }[] = [
   { value: 'all', label: 'All time' },
 ]
 
-const DEFAULT_MODES: PeriodMode[] = ['month', 'year', 'all']
-
-export function PeriodToggle({ period, modes = DEFAULT_MODES }: { period: PeriodModel; modes?: PeriodMode[] }) {
+export function PeriodToggle({ period }: { period: PeriodModel }) {
   return (
     <ToggleGroupRoot aria-label="Stats period" className="gap-1 text-sm">
-      {PERIOD_OPTIONS.filter((o) => modes.includes(o.value)).map((o) => (
+      {PERIOD_OPTIONS.map((o) => (
         <ToggleGroupItem
           key={o.value}
           selected={period.mode.value === o.value}
