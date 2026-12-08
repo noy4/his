@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
-import { describe, it, mock } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
+import { afterEach, describe, it, vi } from 'vitest'
 import type { SyncSummary } from '@/app/api'
 import { rpcOf } from '@/testing/rpc'
 import { SourcesModel } from './sources.model.ts'
@@ -16,9 +16,13 @@ const success: SyncSummary = {
   ...failed, startedAt: 3, finishedAt: 4, failures: 0, skipped: 1, errors: [],
 }
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('SourcesModel sync status', () => {
   it('shows the combined sync errors and clears them on a later refresh', async () => {
-    mock.timers.enable({ apis: ['setInterval'] })
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     let status: SyncSummary = failed
     const model = new SourcesModel(rpcOf({
       'sources.list': async () => [],
@@ -30,17 +34,17 @@ describe('SourcesModel sync status', () => {
       await setImmediate()
       assert.equal(model.error.value, 'First source failed\nSecond source failed')
       status = success
-      mock.timers.tick(30_000)
+      vi.advanceTimersByTime(30_000)
       await setImmediate()
       assert.equal(model.error.value, null)
       unsubscribe()
     } finally {
-      mock.timers.reset()
+      vi.useRealTimers()
     }
   })
 
   it('refreshes while subscribed and stops polling after unsubscribe', async () => {
-    mock.timers.enable({ apis: ['setInterval'] })
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     let status = failed
     let calls = 0
     const model = new SourcesModel(rpcOf({
@@ -53,18 +57,18 @@ describe('SourcesModel sync status', () => {
       await setImmediate()
       assert.deepEqual(model.lastSync.value, failed)
       status = success
-      mock.timers.tick(30_000)
+      vi.advanceTimersByTime(30_000)
       await setImmediate()
       assert.deepEqual(model.lastSync.value, success)
       unsubscribe()
-      mock.timers.tick(30_000)
+      vi.advanceTimersByTime(30_000)
       assert.equal(calls, 2)
       const again = model.subscribe()
       await setImmediate()
       assert.equal(calls, 3)
       again()
     } finally {
-      mock.timers.reset()
+      vi.useRealTimers()
     }
   })
 

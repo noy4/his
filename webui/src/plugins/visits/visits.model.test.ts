@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
-import { describe, it } from 'node:test'
+import { afterEach, describe, it, vi } from 'vitest'
 import { batch } from '@preact/signals-react'
 import type { HistoryVisit, SearchParams, SearchVisitsPage } from '@/app/api'
 import { rpcOf } from '@/testing/rpc'
@@ -19,6 +19,10 @@ function deferred<T>() {
 
 // let pending rpc continuations and effects finish
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('VisitsModel', () => {
   it('keeps repeated URL visits across pages and their cumulative count', async () => {
@@ -181,8 +185,8 @@ describe('VisitsModel', () => {
     }
   })
 
-  it('owns filters independently from Urls and resets them for a new view instance', (t) => {
-    t.mock.timers.enable({ apis: ['setTimeout'] })
+  it('owns filters independently from Urls and resets them for a new view instance', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const urlsRpc = rpcOf('history.search', async () => ({ items: [], nextCursor: null }))
     const visitsRpc = rpcOf('history.searchVisits', async () => ({ items: [], nextCursor: null }))
     const urls = new UrlsModel(urlsRpc)
@@ -191,14 +195,14 @@ describe('VisitsModel', () => {
 
     urls.filters.setInput(' Urls ')
     urls.filters.setRange(100, 200)
-    t.mock.timers.tick(300)
+    vi.advanceTimersByTime(300)
     assert.equal(urls.filters.query.value, 'Urls')
     assert.equal(visits.filters.query.value, '')
     assert.equal(visits.filters.from.value, null)
 
     visits.filters.setInput(' Visits ')
     visits.filters.setRange(10, 20)
-    t.mock.timers.tick(300)
+    vi.advanceTimersByTime(300)
     assert.equal(visits.filters.query.value, 'Visits')
     assert.equal(urls.filters.query.value, 'Urls')
     assert.equal(urls.filters.from.value, 100)
