@@ -1,10 +1,10 @@
 import type { ViewContext } from '../types'
 import { parseSearchQuery, type HistoryItem } from '@his/core'
 import { Card, CardTitle } from '@/components/ui/card'
-import dayjs from 'dayjs'
-import { dateLabel, daySpan, isoDay, timeLabel } from '@/lib/date'
+import { dateLabel, daySpan, timeLabel } from '@/lib/date'
 import { fmtNum } from '@/lib/format'
-import { ALL_TIME_DAYS, dailySeries } from '@/lib/time-series'
+import { dailyWindow } from '@/lib/period/daily-window'
+import { dailySeries } from '@/lib/time-series'
 import { MonthNav, PeriodToggle, YearNav } from '@/lib/period/Period'
 import { useModel } from '@/lib/useModel'
 import { DailyBars, PeriodSummary, Stat, StatsContentRoot, StatsHeaderRoot } from '@/components/view/Stats'
@@ -73,21 +73,8 @@ function OverviewCard({ ctx }: { ctx: KeywordsModel }) {
 function DailyCard({ ctx }: { ctx: KeywordsModel }) {
   const stats = ctx.stats.value
   if (!stats) return null
-  const daily = (() => {
-    if (ctx.period.monthly.value) {
-      const start = `${ctx.period.monthKey.value}-01`
-      return dailySeries(stats.byDay, start, dayjs(start).endOf('month').format('YYYY-MM-DD'), { visits: 0 })
-    }
-    if (ctx.period.yearly.value) {
-      const year = ctx.period.yearKey.value
-      return dailySeries(stats.byDay, `${year}-01-01`, `${year}-12-31`, { visits: 0 })
-    }
-    const { firstVisit, lastVisit } = stats.totals
-    if (lastVisit === 0) return []
-    const end = dayjs(lastVisit)
-    const from = Math.max(firstVisit, end.subtract(ALL_TIME_DAYS - 1, 'day').valueOf())
-    return dailySeries(stats.byDay, isoDay(from), isoDay(lastVisit), { visits: 0 })
-  })()
+  const span = dailyWindow(ctx.period, stats.totals)
+  const daily = span ? dailySeries(stats.byDay, span.start, span.end, { visits: 0 }) : []
   const avg = daily.length > 0
     ? daily.reduce((sum, d) => sum + d.visits, 0) / daily.length
     : 0

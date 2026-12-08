@@ -3,8 +3,9 @@ import { Card, CardTitle } from '@/components/ui/card'
 import { cn } from 'cn'
 import dayjs from 'dayjs'
 import { Fragment } from 'react'
-import { daySpan, isoDay } from '@/lib/date'
-import { ALL_TIME_DAYS, dailySeries } from '@/lib/time-series'
+import { daySpan } from '@/lib/date'
+import { dailyWindow } from '@/lib/period/daily-window'
+import { dailySeries } from '@/lib/time-series'
 import { isLocalDomain } from '@/lib/domain'
 import { fmtNum } from '@/lib/format'
 import { useModel } from '@/lib/useModel'
@@ -50,24 +51,8 @@ export function Dashboard({ app }: { app: ViewContext }) {
   const maxDomainVisits = Math.max(1, ...topDomains.map((d) => d.visits))
   const maxBusiestVisits = Math.max(1, ...busiestDays.map((d) => d.visits))
 
-  const dailyRange = (() => {
-    if (monthly) {
-      const start = `${dashboard.period.monthKey.value}-01`
-      return { start, end: dayjs(start).endOf('month').format('YYYY-MM-DD') }
-    }
-    if (yearly) {
-      const year = dashboard.period.yearKey.value
-      return { start: `${year}-01-01`, end: `${year}-12-31` }
-    }
-    if (totals.lastVisit === 0) return null
-    return {
-      start: isoDay(Math.max(totals.firstVisit, dayjs(totals.lastVisit).subtract(ALL_TIME_DAYS - 1, 'day').valueOf())),
-      end: isoDay(totals.lastVisit),
-    }
-  })()
-  const daily = dailyRange
-    ? dailySeries(stats.byDay ?? [], dailyRange.start, dailyRange.end, { visits: 0 })
-    : []
+  const span = dailyWindow(dashboard.period, totals)
+  const daily = span ? dailySeries(stats.byDay ?? [], span.start, span.end, { visits: 0 }) : []
   const dailyTotal = daily.reduce((sum, d) => sum + d.visits, 0)
   const todayKey = dayjs().format('YYYY-MM-DD')
   const elapsedDays = daily.filter((d) => d.day <= todayKey).length
