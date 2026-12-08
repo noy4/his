@@ -1,2 +1,2 @@
 export * from './types'
-export { createApi } from './client'
+export { createRpc } from './client'

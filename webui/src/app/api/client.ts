@@ -1,35 +1,12 @@
 import { RpcTransport } from '@/lib/rpc-transport'
-import { mockApi } from './mock/client'
-import type { HisApi, HisEvents } from './types'
+import type { RpcCall } from '@/lib/rpc-transport'
+import { mockRpc } from './mock/client'
 
-export function createApi(): HisApi {
-  if (import.meta.env.VITE_USE_MOCK_API === 'true') return mockApi
+export function createRpc(): RpcCall {
+  if (import.meta.env.VITE_USE_MOCK_API === 'true') return mockRpc
 
-  const transport = new RpcTransport<HisEvents>(rpcUrl())
-  function method<T>(name: string) {
-    return (params?: unknown) => transport.call<T>(name, params)
-  }
-
-  return {
-    history: {
-      stats: method('history.stats'),
-      search: method('history.search'),
-      searchVisits: method('history.searchVisits'),
-    },
-    sources: {
-      list: method('sources.list'),
-    },
-    sync: {
-      run: method('sync.run'),
-      status: method('sync.status'),
-    },
-    settings: {
-      get: method('settings.get'),
-      set: method('settings.set'),
-    },
-    rpc: <R>(name: string, params?: unknown) => transport.call<R>(name, params),
-    on: (event, handler) => transport.on(event, handler),
-  }
+  const transport = new RpcTransport(rpcUrl())
+  return <R>(name: string, params?: unknown) => transport.call<R>(name, params)
 }
 
 declare global {

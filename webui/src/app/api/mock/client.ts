@@ -1,4 +1,4 @@
-import type { HisApi, HistoryItem, HistoryVisit, RegisteredSource, SearchPage, SearchParams, SearchVisitsPage, SettingsInfo, SettingsPatch, SourceEntry, Stats, SyncRunParams, SyncSummary } from '../types'
+import type { CoreRpc, HistoryItem, HistoryVisit, RegisteredSource, SearchPage, SearchParams, SearchVisitsPage, SettingsInfo, SettingsPatch, SourceEntry, Stats, SyncRunParams, SyncSummary } from '../types'
 import type { RpcCall } from '@/lib/rpc-transport'
 import { hostWithoutWww, sourceKey } from '@his/core'
 import { isoDay } from '@/lib/date'
@@ -219,7 +219,7 @@ function searchVisits(params: SearchParams): SearchVisitsPage {
 
 // --- api ---
 
-const coreApi: Omit<HisApi, 'rpc' | 'on'> = {
+const coreApi: CoreRpc = {
   history: {
     async stats({ month } = {}): Promise<Stats> {
       return month === undefined ? computeStats() : computeMonthlyStats(month)
@@ -268,11 +268,7 @@ const coreApi: Omit<HisApi, 'rpc' | 'on'> = {
 const pluginApi = Object.assign({}, ...VIEW_PLUGINS.map((plugin) => plugin.mock ?? {}))
 const impl = { ...coreApi, ...pluginApi }
 
-export const mockApi: HisApi = {
-  ...coreApi,
-  rpc: rpcFrom(impl),
-  on: () => () => { },
-}
+export const mockRpc: RpcCall = rpcFrom(impl)
 
 function rpcFrom(api: object): RpcCall {
   return <R>(method: string, params?: unknown): Promise<R> => {
