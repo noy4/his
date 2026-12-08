@@ -1,4 +1,5 @@
-import type { HisApi, HistoryVisit } from '@/app/api'
+import type { HistoryVisit, SearchParams, SearchVisitsPage } from '@/app/api'
+import type { RpcCall } from '@/lib/rpc-transport'
 import { FilterModel } from '@/lib/signal/filter'
 import { SentinelModel } from '@/lib/sentinel/sentinel.model'
 import { batch, signal } from '@preact/signals-react'
@@ -13,11 +14,11 @@ export class VisitsModel {
   readonly done = signal(false)
   readonly sentinel: SentinelModel
   readonly view = signal('list')
-  #api: { history: Pick<HisApi['history'], 'searchVisits'> }
+  #rpc: RpcCall
   #requestId = 0
 
-  constructor(api: { history: Pick<HisApi['history'], 'searchVisits'> }) {
-    this.#api = api
+  constructor(rpc: RpcCall) {
+    this.#rpc = rpc
     this.sentinel = new SentinelModel({
       onLoad: () => this.loadMore(),
       ready: () => !this.done.value && this.items.value.length > 0,
@@ -52,13 +53,14 @@ export class VisitsModel {
     const requestId = this.#requestId
     this.loading.value = true
     try {
-      const page = await this.#api.history.searchVisits({
+      const params: SearchParams = {
         query: this.filters.query.peek() || undefined,
         from: this.filters.from.peek() ?? undefined,
         to: this.filters.to.peek() ?? undefined,
         cursor: this.cursor.peek() ?? undefined,
         limit: PAGE_SIZE,
-      })
+      }
+      const page = await this.#rpc<SearchVisitsPage>('history.searchVisits', params)
       if (requestId !== this.#requestId) return
       batch(() => {
         const known = new Set(this.items.peek().map((visit) => visit.id))

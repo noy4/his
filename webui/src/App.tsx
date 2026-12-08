@@ -3,7 +3,6 @@ import { cn } from 'cn'
 import { AppModel } from '@/app/app'
 import { Urls } from '@/views/urls/Urls'
 import { Sources } from '@/views/sources/Sources'
-import { Visits } from '@/views/visits/Visits'
 import { Settings } from '@/views/settings/Settings'
 import { VIEW_PLUGINS } from '@/plugins/registry'
 import type { ViewPlugin } from '@/plugins/types'
@@ -37,7 +36,6 @@ const TOOL_PLUGINS = VIEW_PLUGINS.filter((p) => p.category !== 'primary').map(pl
 
 const NAV_ITEMS: NavItem[] = [
   ...PRIMARY_PLUGINS,
-  { id: 'visits', label: 'Visits', icon: History, content: Visits },
   { id: 'urls', label: 'URLs', icon: LinkVariant, content: Urls },
   { type: 'divider' },
   ...TOOL_PLUGINS,

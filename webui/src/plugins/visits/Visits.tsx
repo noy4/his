@@ -1,6 +1,6 @@
 import { useModel } from '@/lib/useModel'
 import { isoDay, relativeDateLabel } from '@/lib/date'
-import { AppModel } from '@/app/app'
+import type { ViewContext } from '../types'
 import { SearchBar } from '@/components/SearchBar'
 import { HistoryVisitRow } from '@/components/view/HistoryRow'
 import { HistoryCardGrid, HistoryVisitCard } from '@/components/view/HistoryCard'
@@ -15,7 +15,7 @@ import ListIcon from '~icons/mdi/format-list-bulleted'
 import GridIcon from '~icons/mdi/view-grid-outline'
 import { VisitsModel } from './visits.model'
 
-export function Visits({ app }: { app: AppModel }) {
+export function Visits({ app }: { app: ViewContext }) {
   const {
     items,
     filters,
@@ -24,7 +24,7 @@ export function Visits({ app }: { app: AppModel }) {
     sentinel,
     view,
     setView,
-  } = useModel(() => new VisitsModel(app.api))
+  } = useModel(() => new VisitsModel(app.rpc))
   const { attach } = sentinel
   const groups = groupByDay(items.value)
   const isCardView = view.value === 'card'

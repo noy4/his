@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { batch } from '@preact/signals-react'
 import type { HisApi, HistoryVisit, SearchParams, SearchVisitsPage } from '@/app/api'
-import { UrlsModel } from '../urls/urls.model.ts'
+import type { RpcCall } from '@/lib/rpc-transport'
+import { UrlsModel } from '../../views/urls/urls.model.ts'
 import { VisitsModel } from './visits.model.ts'
 
 function visit(id: number, visitTime = id): HistoryVisit {
@@ -16,19 +17,22 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
+function rpcOf(searchVisits: (params: SearchParams) => Promise<SearchVisitsPage>): RpcCall {
+  return async <R>(method: string, params?: unknown): Promise<R> => {
+    assert.equal(method, 'history.searchVisits')
+    return await searchVisits(params as SearchParams) as unknown as R
+  }
+}
+
 describe('VisitsModel', () => {
   it('keeps repeated URL visits across pages and their cumulative count', async () => {
     const calls: SearchParams[] = []
-    const model = new VisitsModel({
-      history: {
-        async searchVisits(params) {
-          calls.push(params)
-          return params.cursor
-            ? { items: [visit(2), visit(1)], nextCursor: null }
-            : { items: [visit(3)], nextCursor: 'next' }
-        },
-      },
-    })
+    const model = new VisitsModel(rpcOf(async (params) => {
+      calls.push(params)
+      return params.cursor
+        ? { items: [visit(2), visit(1)], nextCursor: null }
+        : { items: [visit(3)], nextCursor: 'next' }
+    }))
 
     await model.reload()
     await model.loadMore()
@@ -45,14 +49,10 @@ describe('VisitsModel', () => {
   it('does not start another page request while one is pending', async () => {
     const response = deferred<SearchVisitsPage>()
     let calls = 0
-    const model = new VisitsModel({
-      history: {
-        searchVisits() {
-          calls += 1
-          return response.promise
-        },
-      },
-    })
+    const model = new VisitsModel(rpcOf(() => {
+      calls += 1
+      return response.promise
+    }))
     const pending = model.reload()
     await model.loadMore()
     assert.equal(calls, 1)
@@ -65,14 +65,10 @@ describe('VisitsModel', () => {
     const initial = deferred<SearchVisitsPage>()
     const current = deferred<SearchVisitsPage>()
     const calls: SearchParams[] = []
-    const model = new VisitsModel({
-      history: {
-        searchVisits(params) {
-          calls.push(params)
-          return calls.length === 1 ? initial.promise : current.promise
-        },
-      },
-    })
+    const model = new VisitsModel(rpcOf((params) => {
+      calls.push(params)
+      return calls.length === 1 ? initial.promise : current.promise
+    }))
     const state = model.filters
     const unsubscribe = model.subscribe()
     try {
@@ -98,14 +94,10 @@ describe('VisitsModel', () => {
 
   it('retains loaded visits on resubscription but reloads when filters changed while unsubscribed', async () => {
     let calls = 0
-    const model = new VisitsModel({
-      history: {
-        async searchVisits() {
-          calls += 1
-          return { items: [visit(calls)], nextCursor: null }
-        },
-      },
-    })
+    const model = new VisitsModel(rpcOf(async () => {
+      calls += 1
+      return { items: [visit(calls)], nextCursor: null }
+    }))
     const state = model.filters
     let unsubscribe = model.subscribe()
     await Promise.resolve()
@@ -126,14 +118,10 @@ describe('VisitsModel', () => {
 
   it('clears loading after a failed request and allows retry', async () => {
     let calls = 0
-    const model = new VisitsModel({
-      history: {
-        async searchVisits() {
-          if (++calls === 1) throw new Error('offline')
-          return { items: [], nextCursor: null }
-        },
-      },
-    })
+    const model = new VisitsModel(rpcOf(async () => {
+      if (++calls === 1) throw new Error('offline')
+      return { items: [], nextCursor: null }
+    }))
     await assert.rejects(model.reload(), /offline/)
     assert.equal(model.loading.value, false)
     await model.loadMore()
@@ -163,17 +151,13 @@ describe('VisitsModel', () => {
       { items: [visit(1)], nextCursor: null },
     ]
     let failNext = false
-    const model = new VisitsModel({
-      history: {
-        async searchVisits() {
-          if (failNext) {
-            failNext = false
-            throw new Error('offline')
-          }
-          return pages.shift()!
-        },
-      },
-    })
+    const model = new VisitsModel(rpcOf(async () => {
+      if (failNext) {
+        failNext = false
+        throw new Error('offline')
+      }
+      return pages.shift()!
+    }))
     model.sentinel.attach({} as Element)
     const unsubscribe = model.subscribe()
     try {
@@ -205,11 +189,11 @@ describe('VisitsModel', () => {
     const api = {
       history: {
         async search() { return { items: [], nextCursor: null } },
-        async searchVisits() { return { items: [], nextCursor: null } },
       },
     } as unknown as HisApi
+    const rpc = rpcOf(async () => ({ items: [], nextCursor: null }))
     const urls = new UrlsModel(api)
-    const visits = new VisitsModel(api)
+    const visits = new VisitsModel(rpc)
     assert.notEqual(urls.filters, visits.filters)
 
     urls.filters.setInput(' Urls ')
@@ -227,7 +211,7 @@ describe('VisitsModel', () => {
     assert.equal(urls.filters.from.value, 100)
     assert.equal(urls.filters.to.value, 200)
 
-    const nextVisits = new VisitsModel(api)
+    const nextVisits = new VisitsModel(rpc)
     assert.equal(nextVisits.filters.input.value, '')
     assert.equal(nextVisits.filters.query.value, '')
     assert.equal(nextVisits.filters.from.value, null)
