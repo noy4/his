@@ -1,13 +1,11 @@
 import type { IconComponent } from '@/components/icons'
 import { cn } from 'cn'
 import { AppModel } from '@/app/app'
-import { Sources } from '@/views/sources/Sources'
 import { Settings } from '@/views/settings/Settings'
 import { VIEW_PLUGINS } from '@/plugins/registry'
 import type { ViewPlugin } from '@/plugins/types'
 import type { ReactNode } from 'react'
 import Cog from '~icons/mdi/cog-outline'
-import DatabaseImport from '~icons/mdi/database-import'
 import History from '~icons/mdi/history'
 import { useModel } from './lib/useModel'
 
@@ -37,7 +35,6 @@ const NAV_ITEMS: NavItem[] = [
   { type: 'divider' },
   ...TOOL_PLUGINS,
   { type: 'divider' },
-  { id: 'sources', label: 'Sources', icon: DatabaseImport, content: Sources },
   { id: 'settings', label: 'Settings', icon: Cog, content: Settings },
 ]
 

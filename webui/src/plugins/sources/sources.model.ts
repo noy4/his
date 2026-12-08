@@ -1,10 +1,11 @@
 import { signal } from '@preact/signals-react'
-import type { HisApi, SourceEntry, SyncSummary } from '@/app/api'
+import type { SettingsInfo, SourceEntry, SyncSummary } from '@/app/api'
+import type { RpcCall } from '@/lib/rpc-transport'
 
 export type { SourceEntry } from '@/app/api'
 
 export class SourcesModel {
-  readonly api: HisApi
+  readonly rpc: RpcCall
   readonly entries = signal<SourceEntry[]>([])
   readonly enabled = signal<Set<string>>(new Set())
   readonly running = signal(false)
@@ -13,8 +14,8 @@ export class SourcesModel {
   readonly loaded = signal(false)
   #statusRequest = 0
 
-  constructor(api: HisApi) {
-    this.api = api
+  constructor(rpc: RpcCall) {
+    this.rpc = rpc
   }
 
   subscribe(): () => void {
@@ -27,8 +28,8 @@ export class SourcesModel {
   async reload(): Promise<void> {
     try {
       const [entries, settings] = await Promise.all([
-        this.api.sources.list(),
-        this.api.settings.get(),
+        this.rpc<SourceEntry[]>('sources.list'),
+        this.rpc<SettingsInfo>('settings.get'),
       ])
       this.entries.value = entries
       this.enabled.value = new Set(settings.sync_targets ?? [])
@@ -54,7 +55,7 @@ export class SourcesModel {
     if (this.running.value) return
     const request = ++this.#statusRequest
     try {
-      const status = await this.api.sync.status()
+      const status = await this.rpc<SyncSummary | null>('sync.status')
       if (request !== this.#statusRequest) return
       this.lastSync.value = status
       const errors = status?.errors ?? []
@@ -72,7 +73,7 @@ export class SourcesModel {
 
   async #saveTargets(next: Set<string>): Promise<void> {
     try {
-      const info = await this.api.settings.set({ sync_targets: [...next] })
+      const info = await this.rpc<SettingsInfo>('settings.set', { sync_targets: [...next] })
       this.enabled.value = new Set(info.sync_targets ?? [])
     } catch {
       this.error.value = 'Could not save sync targets'
@@ -85,7 +86,7 @@ export class SourcesModel {
     this.running.value = true
     this.#statusRequest++
     try {
-      const summary = await this.api.sync.run({ targets: keys })
+      const summary = await this.rpc<SyncSummary>('sync.run', { targets: keys })
       this.lastSync.value = summary
       const errors = summary.errors
       this.error.value = errors.length > 0 ? errors.join('\n') : null

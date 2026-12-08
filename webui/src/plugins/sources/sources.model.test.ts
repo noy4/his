@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { describe, it, mock } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
-import type { HisApi, SyncSummary } from '@/app/api'
+import type { SyncSummary } from '@/app/api'
+import type { RpcCall } from '@/lib/rpc-transport'
 import { SourcesModel } from './sources.model.ts'
 
 const summary: SyncSummary = {
@@ -15,15 +16,25 @@ const success: SyncSummary = {
   ...failed, startedAt: 3, finishedAt: 4, failures: 0, skipped: 1, errors: [],
 }
 
+type Handler = (params?: any) => Promise<unknown>
+
+function rpcOf(handlers: Record<string, Handler>): RpcCall {
+  return async <R>(method: string, params?: unknown): Promise<R> => {
+    const handler = handlers[method]
+    assert.ok(handler, `unexpected rpc: ${method}`)
+    return await handler(params) as R
+  }
+}
+
 describe('SourcesModel sync status', () => {
   it('shows the combined sync errors and clears them on a later refresh', async () => {
     mock.timers.enable({ apis: ['setInterval'] })
     let status: SyncSummary = failed
-    const model = new SourcesModel({
-      sync: { async status() { return status } },
-      sources: { async list() { return [] } },
-      settings: { async get() { return { sync_targets: [] } } },
-    } as unknown as HisApi)
+    const model = new SourcesModel(rpcOf({
+      'sources.list': async () => [],
+      'settings.get': async () => ({ sync_targets: [] }),
+      'sync.status': async () => status,
+    }))
     try {
       const unsubscribe = model.subscribe()
       await setImmediate()
@@ -42,11 +53,11 @@ describe('SourcesModel sync status', () => {
     mock.timers.enable({ apis: ['setInterval'] })
     let status = failed
     let calls = 0
-    const model = new SourcesModel({
-      sync: { async status() { calls++; return status } },
-      sources: { async list() { return [] } },
-      settings: { async get() { return { sync_targets: [] } } },
-    } as unknown as HisApi)
+    const model = new SourcesModel(rpcOf({
+      'sources.list': async () => [],
+      'settings.get': async () => ({ sync_targets: [] }),
+      'sync.status': async () => { calls++; return status },
+    }))
     try {
       const unsubscribe = model.subscribe()
       await setImmediate()
@@ -70,16 +81,16 @@ describe('SourcesModel sync status', () => {
   it('ignores stale requests and retains the last status on failure', async () => {
     let resolveFirst!: (status: SyncSummary) => void
     let calls = 0
-    const model = new SourcesModel({
-      sync: { status() {
+    const model = new SourcesModel(rpcOf({
+      'sources.list': async () => [],
+      'settings.get': async () => ({ sync_targets: [] }),
+      'sync.status': async () => {
         calls++
         if (calls === 1) return new Promise<SyncSummary>((resolve) => { resolveFirst = resolve })
-        if (calls === 2) return Promise.resolve(success)
-        return Promise.reject(new Error('offline'))
-      } },
-      sources: { async list() { return [] } },
-      settings: { async get() { return { sync_targets: [] } } },
-    } as unknown as HisApi)
+        if (calls === 2) return success
+        throw new Error('offline')
+      },
+    }))
     const first = model.subscribe()
     first()
     const second = model.subscribe()
@@ -97,14 +108,12 @@ describe('SourcesModel sync status', () => {
   it('refreshes the shared status after manual sync and a subsequent retry', async () => {
     let status: SyncSummary | null = null
     let calls = 0
-    const model = new SourcesModel({
-      sync: {
-        async status() { return status },
-        async run() { status = ++calls === 1 ? failed : success; return status },
-      },
-      sources: { async list() { return [] } },
-      settings: { async get() { return { sync_targets: ['browser'] } } },
-    } as unknown as HisApi)
+    const model = new SourcesModel(rpcOf({
+      'sources.list': async () => [],
+      'settings.get': async () => ({ sync_targets: ['browser'] }),
+      'sync.status': async () => status,
+      'sync.run': async () => { status = ++calls === 1 ? failed : success; return status },
+    }))
     const unsubscribe = model.subscribe()
     try {
       await setImmediate()
@@ -123,14 +132,12 @@ describe('SourcesModel sync status', () => {
 
   it('shows RPC errors and replaces them with the summary on retry', async () => {
     let calls = 0
-    const model = new SourcesModel({
-      sync: {
-        async status() { return success },
-        async run() { if (++calls === 1) throw new Error('RPC failed'); return summary },
-      },
-      sources: { async list() { return [] } },
-      settings: { async get() { return { sync_targets: ['browser'] } } },
-    } as unknown as HisApi)
+    const model = new SourcesModel(rpcOf({
+      'sources.list': async () => [],
+      'settings.get': async () => ({ sync_targets: ['browser'] }),
+      'sync.status': async () => success,
+      'sync.run': async () => { if (++calls === 1) throw new Error('RPC failed'); return summary },
+    }))
     const unsubscribe = model.subscribe()
     try {
       await setImmediate()
@@ -149,11 +156,12 @@ describe('SourcesModel sync status', () => {
 
   it('retains the sync status if refreshing sources fails', async () => {
     let shouldFail = false
-    const model = new SourcesModel({
-      sync: { async status() { return failed }, async run() { return summary } },
-      sources: { async list() { if (shouldFail) throw new Error('refresh failed'); return [] } },
-      settings: { async get() { return { sync_targets: ['browser'] } } },
-    } as unknown as HisApi)
+    const model = new SourcesModel(rpcOf({
+      'sources.list': async () => { if (shouldFail) throw new Error('refresh failed'); return [] },
+      'settings.get': async () => ({ sync_targets: ['browser'] }),
+      'sync.status': async () => failed,
+      'sync.run': async () => summary,
+    }))
     const unsubscribe = model.subscribe()
     try {
       await setImmediate()

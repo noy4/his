@@ -1,6 +1,6 @@
 import { SourceCard } from './SourceCard'
 import { useModel } from '@/lib/useModel'
-import { AppModel } from '@/app/app'
+import type { ViewContext } from '../types'
 import { SourcesModel, type SourceEntry } from './sources.model'
 import type { SyncSummary } from '@/app/api'
 import { sourceKey } from '@his/core'
@@ -10,8 +10,8 @@ import { dateLabel, relativeAgo, timeLabel } from '@/lib/date'
 import { type ComponentProps, type ReactNode } from 'react'
 import SelectIcon from '~icons/mdi/checkbox-multiple-blank-outline'
 
-export function Sources({ app }: { app: AppModel }) {
-  const model = useModel(() => new SourcesModel(app.api))
+export function Sources({ app }: { app: ViewContext }) {
+  const model = useModel(() => new SourcesModel(app.rpc))
   const entries = model.entries.value
   const enabled = model.enabled.value
   const enabledCount = enabled.size
