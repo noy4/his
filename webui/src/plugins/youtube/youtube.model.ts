@@ -16,6 +16,7 @@ export class YoutubeModel {
   readonly nextCursor = signal<string | null>(null)
   readonly sentinel: SentinelModel
   readonly view = signal('card')
+  readonly grouped = signal(true)
   #statsReq = 0
   #visitsReq = 0
 
@@ -42,6 +43,10 @@ export class YoutubeModel {
 
   setView(next: string): void {
     this.view.value = next
+  }
+
+  setGrouped(next: boolean): void {
+    this.grouped.value = next
   }
 
   loadMore(): void {

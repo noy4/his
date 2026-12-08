@@ -5,7 +5,9 @@ import { parseYoutubeTitle, parseYoutubeUrl } from '@his/core'
 import { HistoryItemRow } from '@/components/view/HistoryRow'
 import { EmptyMessage, ItemsGroupRoot, ItemsGroupTitle, ItemsToolbarRoot, ItemsViewToggle, LoadMoreSentinel } from '@/components/view/RecentItems'
 import { groupItemsByDate } from '@/components/view/group-items'
+import { ToggleButton } from '@/components/ui/toggle-button'
 import { fmtNum } from '@/lib/format'
+import CalendarIcon from '~icons/mdi/calendar-month-outline'
 import { YoutubeItemCard, YoutubeItemCardGrid } from './YoutubeItemCard'
 import { YoutubeItemAvatar } from './Youtube.components'
 import { YOUTUBE_KIND_LABELS } from './youtube.labels'
@@ -15,7 +17,9 @@ export function YoutubeRecentItemsCard({ yt }: { yt: YoutubeModel }) {
   const { attach } = yt.sentinel
   const hasMore = yt.nextCursor.value !== null
   const isCardView = yt.view.value === 'card'
-  const groups = groupItemsByDate(yt.visits.value)
+  const grouped = yt.grouped.value
+  const visits = yt.visits.value
+  const groups = grouped ? groupItemsByDate(visits) : null
 
   return (
     <Card className="mt-4">
@@ -23,22 +27,34 @@ export function YoutubeRecentItemsCard({ yt }: { yt: YoutubeModel }) {
       <ItemsToolbarRoot>
         <YoutubeItemsKindFilter yt={yt} />
         <span className="ml-auto" />
+        <ToggleButton
+          title="Group by date"
+          aria-label="Group by date"
+          pressed={grouped}
+          onClick={() => yt.setGrouped(!grouped)}
+        >
+          <CalendarIcon width={14} height={14} />
+        </ToggleButton>
         <ItemsViewToggle
           value={yt.view.value}
           onChange={(v) => yt.setView(v)}
         />
       </ItemsToolbarRoot>
 
-      {groups.length === 0 && <EmptyMessage text="No items" />}
+      {visits.length === 0 && <EmptyMessage text="No items" />}
 
-      {groups.map((group) => (
-        <YoutubeItemsGroup
-          key={group.label}
-          label={group.label}
-          items={group.items}
-          isCardView={isCardView}
-        />
-      ))}
+      {groups
+        ? groups.map((group) => (
+            <YoutubeItemsGroup
+              key={group.label}
+              label={group.label}
+              items={group.items}
+              isCardView={isCardView}
+            />
+          ))
+        : visits.length > 0 && (
+            <YoutubeItemsGroup items={visits} isCardView={isCardView} />
+          )}
       {hasMore && <LoadMoreSentinel ref={attach} />}
     </Card>
   )
@@ -76,13 +92,13 @@ function YoutubeItemsKindFilter({ yt }: { yt: YoutubeModel }) {
 }
 
 function YoutubeItemsGroup({ label, items, isCardView }: {
-  label: string
+  label?: string
   items: HistoryItem[]
   isCardView: boolean
 }) {
   return (
     <ItemsGroupRoot>
-      <ItemsGroupTitle>{label}</ItemsGroupTitle>
+      {label && <ItemsGroupTitle>{label}</ItemsGroupTitle>}
       {isCardView ? (
         <YoutubeItemCardGrid>
           {items.map((item) => (
