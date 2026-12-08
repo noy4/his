@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it, mock } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import type { SyncSummary } from '@/app/api'
-import type { RpcCall } from '@/lib/rpc-transport'
+import { rpcOf } from '@/testing/rpc'
 import { SourcesModel } from './sources.model.ts'
 
 const summary: SyncSummary = {
@@ -14,16 +14,6 @@ const summary: SyncSummary = {
 const failed: SyncSummary = summary
 const success: SyncSummary = {
   ...failed, startedAt: 3, finishedAt: 4, failures: 0, skipped: 1, errors: [],
-}
-
-type Handler = (params?: any) => Promise<unknown>
-
-function rpcOf(handlers: Record<string, Handler>): RpcCall {
-  return async <R>(method: string, params?: unknown): Promise<R> => {
-    const handler = handlers[method]
-    assert.ok(handler, `unexpected rpc: ${method}`)
-    return await handler(params) as R
-  }
 }
 
 describe('SourcesModel sync status', () => {

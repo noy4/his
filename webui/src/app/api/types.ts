@@ -1,8 +1,6 @@
 import type { SearchPage, SearchParams, SearchVisitsPage, SettingsInfo, SettingsPatch, SourceEntry, Stats, StatsParams, SyncOptions, SyncSummary } from '@his/core'
 
-export type {
-  HistoryItem, HistoryVisit, RegisteredSource, SearchPage, SearchParams, SearchVisitsPage, SettingsInfo, SettingsPatch, SourceEntry, Stats, SyncSummary, Transition, VisitItem
-} from '@his/core'
+export type * from '@his/core'
 
 export type SyncRunParams = SyncOptions
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { batch } from '@preact/signals-react'
 import type { HistoryVisit, SearchParams, SearchVisitsPage } from '@/app/api'
-import type { RpcCall } from '@/lib/rpc-transport'
+import { rpcOf } from '@/testing/rpc'
 import { UrlsModel } from '../urls/urls.model.ts'
 import { VisitsModel } from './visits.model.ts'
 
@@ -15,13 +15,6 @@ function deferred<T>() {
   let resolve!: (value: T) => void
   const promise = new Promise<T>((done) => { resolve = done })
   return { promise, resolve }
-}
-
-function rpcOf(method: string, handler: (params: SearchParams) => Promise<unknown>): RpcCall {
-  return async <R>(called: string, params?: unknown): Promise<R> => {
-    assert.equal(called, method)
-    return await handler(params as SearchParams) as unknown as R
-  }
 }
 
 describe('VisitsModel', () => {
