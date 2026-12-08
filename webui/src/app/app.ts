@@ -1,4 +1,4 @@
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { RpcCall } from '@/lib/rpc-call'
 import { signal } from '@preact/signals-react'
 import { createRpc } from '@/app/api'
 

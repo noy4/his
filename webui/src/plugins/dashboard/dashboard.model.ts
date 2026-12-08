@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals-react'
 import type { Stats } from '@/app/api'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { RpcCall } from '@/lib/rpc-call'
 import { PeriodModel } from '@/lib/period/period.model'
 
 export class DashboardModel {
@@ -24,7 +24,7 @@ export class DashboardModel {
 
   async reload(): Promise<void> {
     const id = ++this.#request
-    const result = await this.rpc<Stats>('history.stats', this.period.scope)
+    const result = await this.rpc('history.stats', this.period.scope)
     if (id === this.#request) this.stats.value = result
   }
 }

@@ -1,9 +1,9 @@
-import type { SearchPage, StatsParams, YoutubeSearchParams, YoutubeStats } from '@his/core'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { StatsParams, YoutubeSearchParams } from '@his/core'
+import type { RpcCall } from '@/lib/rpc-call'
 
 export function youtubeApi(rpc: RpcCall) {
   return {
-    stats: (params?: StatsParams) => rpc<YoutubeStats>('youtube.stats', params),
-    search: (params: YoutubeSearchParams) => rpc<SearchPage>('youtube.search', params),
+    stats: (params?: StatsParams) => rpc('youtube.stats', params),
+    search: (params: YoutubeSearchParams) => rpc('youtube.search', params),
   }
 }

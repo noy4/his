@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { RpcCall } from '@/lib/rpc-call'
 
 type Handler = (params?: any) => Promise<unknown>
 

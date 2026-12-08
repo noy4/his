@@ -5,7 +5,9 @@ import { WebSocketServer } from 'ws'
 import type { WebSocket } from 'ws'
 import { METHOD_NOT_FOUND, frameNotification, receive, rpcError } from './rpc-frame.ts'
 
-export type Handler = (params: Record<string, any>) => unknown | Promise<unknown>
+// RPC handlers receive params decoded from JSON, so the boundary type is loose;
+// each handler's real shape is checked against RpcHandlers from @his/core.
+export type Handler = (params: any) => unknown | Promise<unknown>
 export type Broadcast = (method: string, params: unknown) => void
 
 export interface RpcOptions {

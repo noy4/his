@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals-react'
 import type { GithubStats, GithubVisitKind, StatsParams } from '@his/core'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { RpcCall } from '@/lib/rpc-call'
 import { INSIGHTS_PAGE_SIZE, InsightsModel } from '@/lib/insights/insights.model'
 import { githubApi } from './api'
 

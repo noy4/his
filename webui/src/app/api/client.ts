@@ -1,5 +1,5 @@
 import { RpcTransport } from '@/lib/rpc-transport'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { RpcCall } from '@/lib/rpc-call'
 import { mockRpc } from './mock/client'
 
 export function createRpc(): RpcCall {

@@ -1,5 +1,5 @@
-import type { HistoryVisit, SearchParams, SearchVisitsPage } from '@/app/api'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { HistoryVisit, SearchParams } from '@/app/api'
+import type { RpcCall } from '@/lib/rpc-call'
 import { FilterModel } from '@/lib/signal/filter'
 import { SentinelModel } from '@/lib/sentinel/sentinel.model'
 import { batch, signal } from '@preact/signals-react'
@@ -60,7 +60,7 @@ export class VisitsModel {
         cursor: this.cursor.peek() ?? undefined,
         limit: PAGE_SIZE,
       }
-      const page = await this.#rpc<SearchVisitsPage>('history.searchVisits', params)
+      const page = await this.#rpc('history.searchVisits', params)
       if (requestId !== this.#requestId) return
       batch(() => {
         const known = new Set(this.items.peek().map((visit) => visit.id))

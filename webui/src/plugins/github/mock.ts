@@ -1,8 +1,9 @@
 import {
   matchesKind, mergeRepoRoots, parseGithubUrl,
   type GithubDayItem, type GithubDayKind, type GithubSearchParams, type GithubStats,
-  type GithubUrlInfo, type HistoryItem, type SearchPage, type StatsParams,
+  type GithubRpcContract, type GithubUrlInfo, type HistoryItem, type SearchPage,
 } from '@his/core'
+import type { PluginMock } from '../types'
 import { isoDay } from '@/lib/date'
 import { MOCK_VISITS, byLastVisitDesc, dayInPeriod, inPeriod, paginate, visibleItems, type MockPeriod } from '@/app/api/mock/kit'
 
@@ -200,13 +201,7 @@ function mockGithubSearch(params: GithubSearchParams): SearchPage {
   return paginate(rows, params.cursor, params.limit)
 }
 
-export const githubMock = {
-  github: {
-    async stats(params: StatsParams = {}): Promise<GithubStats> {
-      return computeGithubStats(params)
-    },
-    async search(params: GithubSearchParams): Promise<SearchPage> {
-      return mockGithubSearch(params)
-    },
-  },
+export const githubMock: PluginMock<GithubRpcContract> = {
+  'github.stats': async (params) => computeGithubStats(params),
+  'github.search': async (params) => mockGithubSearch(params),
 }

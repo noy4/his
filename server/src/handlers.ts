@@ -1,3 +1,4 @@
+import type { RpcHandlers } from '@his/core'
 import type { KyselyDb } from '@his/core/node'
 import { history, settings, sources } from '@his/core/node'
 import { PLUGINS } from './plugins.ts'
@@ -9,7 +10,8 @@ export function createHandlers({ db, runner, home }: {
   runner: SyncRunner,
   home: string,
 }): Record<string, Handler> {
-  const handlers: Record<string, Handler> = {
+  // every core method, checked against the shared RPC contract
+  const handlers = {
     'history.search': (params) => history.search(db, params),
     'history.searchVisits': (params) => history.searchVisits(db, params),
     'history.stats': (params) => history.stats(db, params),
@@ -21,7 +23,7 @@ export function createHandlers({ db, runner, home }: {
 
     'settings.get': () => settings.get(db),
     'settings.set': (params) => settings.set(db, params),
-  }
+  } satisfies RpcHandlers
 
   for (const plugin of PLUGINS) {
     Object.assign(handlers, plugin.handlers({ db }))

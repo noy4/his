@@ -1,9 +1,9 @@
-import type { KeywordSearchParams, KeywordStats, SearchPage, StatsParams } from '@his/core'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { KeywordSearchParams, StatsParams } from '@his/core'
+import type { RpcCall } from '@/lib/rpc-call'
 
 export function keywordsApi(rpc: RpcCall) {
   return {
-    stats: (params?: StatsParams) => rpc<KeywordStats>('keywords.stats', params),
-    search: (params: KeywordSearchParams) => rpc<SearchPage>('keywords.search', params),
+    stats: (params?: StatsParams) => rpc('keywords.stats', params),
+    search: (params: KeywordSearchParams) => rpc('keywords.search', params),
   }
 }

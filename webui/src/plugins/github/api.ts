@@ -1,9 +1,9 @@
-import type { GithubSearchParams, GithubStats, SearchPage, StatsParams } from '@his/core'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { GithubSearchParams, StatsParams } from '@his/core'
+import type { RpcCall } from '@/lib/rpc-call'
 
 export function githubApi(rpc: RpcCall) {
   return {
-    stats: (params?: StatsParams) => rpc<GithubStats>('github.stats', params),
-    search: (params: GithubSearchParams) => rpc<SearchPage>('github.search', params),
+    stats: (params?: StatsParams) => rpc('github.stats', params),
+    search: (params: GithubSearchParams) => rpc('github.search', params),
   }
 }

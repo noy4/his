@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals-react'
-import type { SettingsInfo, SourceEntry, SyncSummary } from '@/app/api'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { SourceEntry, SyncSummary } from '@/app/api'
+import type { RpcCall } from '@/lib/rpc-call'
 
 export type { SourceEntry } from '@/app/api'
 
@@ -28,8 +28,8 @@ export class SourcesModel {
   async reload(): Promise<void> {
     try {
       const [entries, settings] = await Promise.all([
-        this.rpc<SourceEntry[]>('sources.list'),
-        this.rpc<SettingsInfo>('settings.get'),
+        this.rpc('sources.list'),
+        this.rpc('settings.get'),
       ])
       this.entries.value = entries
       this.enabled.value = new Set(settings.sync_targets ?? [])
@@ -55,7 +55,7 @@ export class SourcesModel {
     if (this.running.value) return
     const request = ++this.#statusRequest
     try {
-      const status = await this.rpc<SyncSummary | null>('sync.status')
+      const status = await this.rpc('sync.status')
       if (request !== this.#statusRequest) return
       this.lastSync.value = status
       const errors = status?.errors ?? []
@@ -73,7 +73,7 @@ export class SourcesModel {
 
   async #saveTargets(next: Set<string>): Promise<void> {
     try {
-      const info = await this.rpc<SettingsInfo>('settings.set', { sync_targets: [...next] })
+      const info = await this.rpc('settings.set', { sync_targets: [...next] })
       this.enabled.value = new Set(info.sync_targets ?? [])
     } catch {
       this.error.value = 'Could not save sync targets'
@@ -86,7 +86,7 @@ export class SourcesModel {
     this.running.value = true
     this.#statusRequest++
     try {
-      const summary = await this.rpc<SyncSummary>('sync.run', { targets: keys })
+      const summary = await this.rpc('sync.run', { targets: keys })
       this.lastSync.value = summary
       const errors = summary.errors
       this.error.value = errors.length > 0 ? errors.join('\n') : null

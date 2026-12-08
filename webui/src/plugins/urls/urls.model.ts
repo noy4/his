@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals-react'
-import type { HistoryItem, SearchPage, SearchParams, Stats } from '@/app/api'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { HistoryItem, SearchParams, Stats } from '@/app/api'
+import type { RpcCall } from '@/lib/rpc-call'
 import { FilterModel } from '@/lib/signal/filter'
 import { SentinelModel } from '@/lib/sentinel/sentinel.model'
 
@@ -57,7 +57,7 @@ export class UrlsModel {
   }
 
   stats(): Promise<Stats> {
-    return this.#rpc<Stats>('history.stats')
+    return this.#rpc('history.stats')
   }
 
   private fetchNext(): Promise<void> {
@@ -77,7 +77,7 @@ export class UrlsModel {
         cursor: this.cursor.value ?? undefined,
         limit: PAGE_SIZE,
       }
-      const page = await this.#rpc<SearchPage>('history.search', params)
+      const page = await this.#rpc('history.search', params)
       const known = new Set(this.items.value.map((it) => it.id))
       const fresh = page.items.filter((it) => !known.has(it.id))
       this.items.value = [...this.items.value, ...fresh]

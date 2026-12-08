@@ -1,5 +1,6 @@
-import type { CoreRpc, HistoryItem, HistoryVisit, RegisteredSource, SearchPage, SearchParams, SearchVisitsPage, SettingsInfo, SettingsPatch, SourceEntry, Stats, SyncRunParams, SyncSummary } from '../types'
-import type { RpcCall } from '@/lib/rpc-transport'
+import type { HistoryItem, HistoryVisit, RegisteredSource, SearchParams, SearchVisitsPage, SettingsInfo, SourceEntry, Stats, SyncRunParams, SyncSummary } from '../types'
+import type { RpcHandlers } from '@his/core'
+import type { RpcCall } from '@/lib/rpc-call'
 import { hostWithoutWww, sourceKey } from '@his/core'
 import { isoDay } from '@/lib/date'
 import { VIEW_PLUGINS } from '@/plugins/registry'
@@ -219,64 +220,45 @@ function searchVisits(params: SearchParams): SearchVisitsPage {
 
 // --- api ---
 
-const coreApi: CoreRpc = {
-  history: {
-    async stats({ month, year } = {}): Promise<Stats> {
-      return month === undefined && year === undefined
-        ? computeStats()
-        : computeScopedStats({ month, year })
-    },
-    async search(params: SearchParams): Promise<SearchPage> {
-      return paginate(findVisible(params), params.cursor, params.limit)
-    },
-    async searchVisits(params: SearchParams): Promise<SearchVisitsPage> {
-      return searchVisits(params)
-    },
+function currentSettings(): SettingsInfo {
+  const hidden = getHiddenPatterns()
+  return {
+    hidden_patterns: [...hidden],
+    hidden_url_count: hiddenUrlCount(hidden),
+    sync_targets: [...syncTargets],
+  }
+}
+
+// core RPC methods, keyed by the shared contract names
+const coreMock: RpcHandlers = {
+  'history.stats': async (params) => {
+    return params?.month === undefined && params?.year === undefined
+      ? computeStats()
+      : computeScopedStats({ month: params?.month, year: params?.year })
   },
-  sources: {
-    async list(): Promise<SourceEntry[]> {
-      return sourceEntries()
-    },
-  },
-  sync: {
-    run: (params: SyncRunParams) => syncRun(params),
-    async status(): Promise<SyncSummary | null> {
-      return lastRunRecord === null ? null : { ...lastRunRecord }
-    },
-  },
-  settings: {
-    async get(): Promise<SettingsInfo> {
-      const hidden = getHiddenPatterns()
-      return {
-        hidden_patterns: [...hidden],
-        hidden_url_count: hiddenUrlCount(hidden),
-        sync_targets: [...syncTargets],
-      }
-    },
-    async set(params: SettingsPatch): Promise<SettingsInfo> {
-      if (params.hidden_patterns !== undefined) setHiddenPatterns(params.hidden_patterns)
-      if (params.sync_targets !== undefined) syncTargets = params.sync_targets
-      const hidden = getHiddenPatterns()
-      return {
-        hidden_patterns: [...hidden],
-        hidden_url_count: hiddenUrlCount(hidden),
-        sync_targets: [...syncTargets],
-      }
-    },
+  'history.search': async (params) => paginate(findVisible(params), params.cursor, params.limit),
+  'history.searchVisits': async (params) => searchVisits(params),
+  'sources.list': async () => sourceEntries(),
+  'sync.run': (params) => syncRun(params),
+  'sync.status': async () => (lastRunRecord === null ? null : { ...lastRunRecord }),
+  'settings.get': async () => currentSettings(),
+  'settings.set': async (params) => {
+    if (params.hidden_patterns !== undefined) setHiddenPatterns(params.hidden_patterns)
+    if (params.sync_targets !== undefined) syncTargets = params.sync_targets
+    return currentSettings()
   },
 }
 
-// plugin RPC namespaces, contributed by each ViewPlugin
-const pluginApi = Object.assign({}, ...VIEW_PLUGINS.map((plugin) => plugin.mock ?? {}))
-const impl = { ...coreApi, ...pluginApi }
+// plugin methods, contributed by each ViewPlugin under their contract names
+const pluginMock: RpcHandlers = Object.assign({}, ...VIEW_PLUGINS.map((plugin) => plugin.mock ?? {}))
+const impl: RpcHandlers = { ...coreMock, ...pluginMock }
 
 export const mockRpc: RpcCall = rpcFrom(impl)
 
-function rpcFrom(api: object): RpcCall {
+function rpcFrom(api: RpcHandlers): RpcCall {
+  const methods = api as Record<string, ((params?: unknown) => Promise<unknown>) | undefined>
   return <R>(method: string, params?: unknown): Promise<R> => {
-    const [namespace, fn] = method.split('.')
-    const group = (api as Record<string, Record<string, (p?: unknown) => Promise<unknown>> | undefined>)[namespace]
-    const call = group?.[fn]
+    const call = methods[method]
     if (call === undefined) return Promise.reject(new Error(`unknown rpc method: ${method}`))
     return call(params) as Promise<R>
   }

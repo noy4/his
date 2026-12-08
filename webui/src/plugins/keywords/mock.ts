@@ -1,7 +1,8 @@
 import {
   parseSearchQuery,
-  type HistoryItem, type KeywordSearchParams, type KeywordStats, type SearchPage, type StatsParams,
+  type HistoryItem, type KeywordSearchParams, type KeywordStats, type KeywordsRpcContract, type SearchPage,
 } from '@his/core'
+import type { PluginMock } from '../types'
 import { isoDay } from '@/lib/date'
 import { MOCK_VISITS, byLastVisitDesc, dayInPeriod, inPeriod, paginate, sortByDay, visibleItems, type MockPeriod } from '@/app/api/mock/kit'
 
@@ -81,13 +82,7 @@ function keywordByDay(period: MockPeriod = {}): KeywordStats['byDay'] {
   return sortByDay(byDay)
 }
 
-export const keywordsMock = {
-  keywords: {
-    async stats(params: StatsParams = {}): Promise<KeywordStats> {
-      return mockKeywordStats(params)
-    },
-    async search(params: KeywordSearchParams): Promise<SearchPage> {
-      return mockKeywordSearch(params)
-    },
-  },
+export const keywordsMock: PluginMock<KeywordsRpcContract> = {
+  'keywords.stats': async (params) => mockKeywordStats(params),
+  'keywords.search': async (params) => mockKeywordSearch(params),
 }

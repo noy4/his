@@ -1,8 +1,9 @@
 import {
   matchesYoutubeKind, mergeYoutubeRows, parseYoutubeUrl, youtubeItemKey,
-  type SearchPage, type StatsParams, type YoutubeDayItem, type YoutubeDayItemKind, type YoutubeDayKind,
-  type YoutubeSearchParams, type YoutubeStats, type YoutubeUrlInfo,
+  type SearchPage, type YoutubeDayItem, type YoutubeDayItemKind, type YoutubeDayKind,
+  type YoutubeRpcContract, type YoutubeSearchParams, type YoutubeStats, type YoutubeUrlInfo,
 } from '@his/core'
+import type { PluginMock } from '../types'
 import { isoDay } from '@/lib/date'
 import { MOCK_VISITS, byLastVisitDesc, dayInPeriod, inPeriod, paginate, visibleItems, type MockPeriod } from '@/app/api/mock/kit'
 
@@ -153,13 +154,7 @@ function topRecent(items: YoutubeDayItem[]): YoutubeDayItem[] {
     .slice(0, DAY_TOP)
 }
 
-export const youtubeMock = {
-  youtube: {
-    async stats(params: StatsParams = {}): Promise<YoutubeStats> {
-      return mockYoutubeStats(params)
-    },
-    async search(params: YoutubeSearchParams): Promise<SearchPage> {
-      return mockYoutubeSearch(params)
-    },
-  },
+export const youtubeMock: PluginMock<YoutubeRpcContract> = {
+  'youtube.stats': async (params) => mockYoutubeStats(params),
+  'youtube.search': async (params) => mockYoutubeSearch(params),
 }
