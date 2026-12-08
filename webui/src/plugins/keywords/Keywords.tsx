@@ -7,7 +7,7 @@ import { fmtNum } from '@/lib/format'
 import { ALL_TIME_DAYS, dailySeries } from '@/lib/time-series'
 import { MonthNav, PeriodToggle, YearNav } from '@/lib/period/Period'
 import { useModel } from '@/lib/useModel'
-import { DailyBars, Stat, StatsContentRoot, StatsHeaderRoot } from '@/components/view/Stats'
+import { DailyBars, PeriodSummary, Stat, StatsContentRoot, StatsHeaderRoot } from '@/components/view/Stats'
 import { ViewRoot } from '@/components/view/ViewRoot'
 import { EmptyMessage, ItemsGroupRoot, ItemsGroupTitle, LoadMoreSentinel } from '@/components/view/RecentItems'
 import { groupItemsByDate } from '@/components/view/group-items'
@@ -58,16 +58,13 @@ function OverviewCard({ ctx }: { ctx: KeywordsModel }) {
         <Stat label="searches" value={fmtNum(totals.searches)} icon={MagnifyIcon} />
         <Stat label="keywords" value={fmtNum(totals.keywords)} icon={TagIcon} />
       </div>
-      {!ctx.period.monthly.value && totals.lastVisit > 0 && (
-        <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
-          <span className="text-xs text-muted">Period</span>
-          <span className="flex items-center gap-1.5 text-xs text-muted">
-            <span className="font-mono tabular-nums">
-              {dateLabel(totals.firstVisit)} - {dateLabel(totals.lastVisit)}
-            </span>
-            <span className="font-mono tabular-nums">({days}d)</span>
-          </span>
-        </div>
+      {!ctx.period.monthly.value && (
+        <PeriodSummary
+          firstVisit={totals.firstVisit}
+          lastVisit={totals.lastVisit}
+          days={days}
+          className="mt-4 border-t pt-3"
+        />
       )}
     </Card>
   )

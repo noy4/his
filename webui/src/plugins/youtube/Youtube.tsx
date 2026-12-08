@@ -2,7 +2,7 @@ import type { ViewContext } from '../types'
 import { Card, CardTitle } from '@/components/ui/card'
 import { parseYoutubeTitle } from '@his/core'
 import { cn } from 'cn'
-import { dateLabel, daySpan } from '@/lib/date'
+import { daySpan } from '@/lib/date'
 import { fmtNum } from '@/lib/format'
 import { MonthNav, PeriodToggle, YearNav } from '@/lib/period/Period'
 import { useModel } from '@/lib/useModel'
@@ -10,7 +10,7 @@ import BoltIcon from '~icons/mdi/lightning-bolt'
 import EyeIcon from '~icons/mdi/eye-outline'
 import VideoIcon from '~icons/mdi/video-outline'
 import { VisitCount } from '@/components/view/RecentItems'
-import { Stat, StatsContentRoot, StatsHeaderRoot } from '@/components/view/Stats'
+import { PeriodSummary, Stat, StatsContentRoot, StatsHeaderRoot } from '@/components/view/Stats'
 import { ViewRoot } from '@/components/view/ViewRoot'
 import { RANK_MEDALS, RANK_MEDAL_COLORS } from '@/components/view/rank-medals'
 import { YoutubeDailyVisitsCard } from './YoutubeDailyVisitsCard'
@@ -58,16 +58,13 @@ function OverviewCard({ yt }: { yt: YoutubeModel }) {
         <Stat label="videos" value={fmtNum(totals.videos)} icon={VideoIcon} />
         <Stat label="shorts" value={fmtNum(totals.shorts)} icon={BoltIcon} />
       </div>
-      {!monthly && totals.lastVisit > 0 && (
-        <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
-          <span className="text-xs text-muted">Period</span>
-          <span className="flex items-center gap-1.5 text-xs text-muted">
-            <span className="font-mono tabular-nums">
-              {dateLabel(totals.firstVisit)} - {dateLabel(totals.lastVisit)}
-            </span>
-            <span className="font-mono tabular-nums">({days}d)</span>
-          </span>
-        </div>
+      {!monthly && (
+        <PeriodSummary
+          firstVisit={totals.firstVisit}
+          lastVisit={totals.lastVisit}
+          days={days}
+          className="mt-4 border-t pt-3"
+        />
       )}
     </Card>
   )

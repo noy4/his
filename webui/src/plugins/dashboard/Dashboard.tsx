@@ -3,7 +3,7 @@ import { Card, CardTitle } from '@/components/ui/card'
 import { cn } from 'cn'
 import dayjs from 'dayjs'
 import { Fragment } from 'react'
-import { dateLabel, daySpan, isoDay } from '@/lib/date'
+import { daySpan, isoDay } from '@/lib/date'
 import { ALL_TIME_DAYS, dailySeries } from '@/lib/time-series'
 import { isLocalDomain } from '@/lib/domain'
 import { fmtNum } from '@/lib/format'
@@ -21,6 +21,7 @@ import { MonthNav, PeriodToggle, YearNav } from '@/lib/period/Period'
 import {
   Bars,
   DailyBars,
+  PeriodSummary,
   Stat,
   StatsContentRoot,
   StatsHeaderRoot,
@@ -98,13 +99,11 @@ export function Dashboard({ app }: { app: ViewContext }) {
           </div>
 
           <div className="mt-3 space-y-1 border-t pt-3">
-            {!monthly && totals.lastVisit !== 0 && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted">Period</span>
-                <span className="font-mono text-xs text-muted tabular-nums">
-                  {dateLabel(totals.firstVisit)} - {dateLabel(totals.lastVisit)}
-                </span>
-              </div>
+            {!monthly && (
+              <PeriodSummary
+                firstVisit={totals.firstVisit}
+                lastVisit={totals.lastVisit}
+              />
             )}
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-muted">Active days</span>

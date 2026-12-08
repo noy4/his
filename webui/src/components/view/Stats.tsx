@@ -2,6 +2,9 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { Bar, BarChart, LabelList, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import type { IconComponent } from '@/components/icons'
+import { TOOLTIP_CONTENT_STYLE, TOOLTIP_ITEM_STYLE, TOOLTIP_LABEL_STYLE } from '@/components/view/chart-style'
+import { cn } from 'cn'
+import { dateLabel } from '@/lib/date'
 import { fmtNum } from '@/lib/format'
 
 export function StatsHeaderRoot({ children }: { children: React.ReactNode }) {
@@ -32,7 +35,26 @@ export function Stat({ label, value, icon: Icon }: { label: string; value: strin
   )
 }
 
-import { TOOLTIP_CONTENT_STYLE, TOOLTIP_ITEM_STYLE, TOOLTIP_LABEL_STYLE } from '@/components/view/chart-style'
+// scoped period row; renders nothing when the period has no visits
+export function PeriodSummary({ firstVisit, lastVisit, days, className }: {
+  firstVisit: number
+  lastVisit: number
+  days?: number
+  className?: string
+}) {
+  if (lastVisit === 0) return null
+  return (
+    <div className={cn('flex items-center justify-between gap-2', className)}>
+      <span className="text-xs text-muted">Period</span>
+      <span className="flex items-center gap-1.5 text-xs text-muted">
+        <span className="font-mono tabular-nums">
+          {dateLabel(firstVisit)} - {dateLabel(lastVisit)}
+        </span>
+        {days !== undefined && <span className="font-mono tabular-nums">({days}d)</span>}
+      </span>
+    </div>
+  )
+}
 
 export function Bars({
   data,
