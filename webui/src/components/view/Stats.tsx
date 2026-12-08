@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Bar, BarChart, LabelList, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import type { IconComponent } from '@/components/icons'
 import { TOOLTIP_CONTENT_STYLE, TOOLTIP_ITEM_STYLE, TOOLTIP_LABEL_STYLE } from '@/components/view/chart-style'
+import { EmptyMessage } from '@/components/view/RecentItems'
 import { cn } from 'cn'
 import { dateLabel } from '@/lib/date'
 import { fmtNum } from '@/lib/format'
@@ -92,9 +93,10 @@ export function Bars({
 
 // daily trend — Recharts bar chart, value labelled on the peak, optional dashed average line
 export function DailyBars({ data, avg }: { data: { day: string; visits: number }[]; avg?: number }) {
+  const [width, setWidth] = useState(0)
+  if (!data.some((d) => d.visits > 0)) return <EmptyMessage />
   const peakValue = data.reduce((max, d) => Math.max(max, d.visits), 0)
   const today = dayjs().format('YYYY-MM-DD')
-  const [width, setWidth] = useState(0)
   return (
     <ResponsiveContainer width="100%" height={160} onResize={(w) => setWidth(w)}>
       <BarChart data={data} margin={{ top: 16, right: 4, bottom: 0, left: 4 }} barCategoryGap={1}>

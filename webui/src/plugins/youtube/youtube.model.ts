@@ -5,14 +5,14 @@ import { INSIGHTS_PAGE_SIZE, InsightsModel } from '@/lib/insights/insights.model
 import { youtubeApi } from './api'
 
 export class YoutubeModel extends InsightsModel<YoutubeStats> {
-  readonly api: ReturnType<typeof youtubeApi>
+  readonly #api: ReturnType<typeof youtubeApi>
   readonly kind = signal<YoutubeVisitKind>('video')
   readonly view = signal('card')
   readonly grouped = signal(true)
 
   constructor(rpc: RpcCall) {
     super()
-    this.api = youtubeApi(rpc)
+    this.#api = youtubeApi(rpc)
   }
 
   setKind(next: YoutubeVisitKind): void {
@@ -30,11 +30,11 @@ export class YoutubeModel extends InsightsModel<YoutubeStats> {
   }
 
   protected fetchStats(scope: StatsParams): Promise<YoutubeStats> {
-    return this.api.stats(scope)
+    return this.#api.stats(scope)
   }
 
   protected fetchPage(scope: StatsParams, cursor: string | undefined) {
-    return this.api.search({
+    return this.#api.search({
       ...scope,
       kind: this.kind.value,
       cursor,

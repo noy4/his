@@ -82,7 +82,15 @@ function computeGithubStats(period: MockPeriod = {}): GithubStats {
     topItems: [...items.values()]
       .sort(byVisits)
       .slice(0, GITHUB_TOP)
-      .map(({ last: _, ...it }) => it),
+      .map((it) => ({
+        owner: it.owner,
+        repo: it.repo,
+        kind: it.kind,
+        number: it.number,
+        title: it.title,
+        url: it.url,
+        visits: it.visits,
+      })),
   }
 }
 

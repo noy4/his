@@ -7,14 +7,14 @@ import { githubApi } from './api'
 export type GithubFilter = { owner: string; repo?: string } | null
 
 export class GithubModel extends InsightsModel<GithubStats> {
-  readonly api: ReturnType<typeof githubApi>
+  readonly #api: ReturnType<typeof githubApi>
   readonly filter = signal<GithubFilter>(null)
   readonly kind = signal<GithubVisitKind>('repo')
   readonly view = signal('card')
 
   constructor(rpc: RpcCall) {
     super()
-    this.api = githubApi(rpc)
+    this.#api = githubApi(rpc)
   }
 
   setFilter(next: GithubFilter): void {
@@ -33,12 +33,12 @@ export class GithubModel extends InsightsModel<GithubStats> {
   }
 
   protected fetchStats(scope: StatsParams): Promise<GithubStats> {
-    return this.api.stats(scope)
+    return this.#api.stats(scope)
   }
 
   protected fetchPage(scope: StatsParams, cursor: string | undefined) {
     const f = this.filter.value
-    return this.api.search({
+    return this.#api.search({
       ...scope,
       owner: f?.owner,
       repo: f?.repo,

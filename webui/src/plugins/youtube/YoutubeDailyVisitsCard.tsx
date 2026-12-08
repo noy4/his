@@ -1,6 +1,7 @@
 import { Card, CardTitle } from '@/components/ui/card'
 import { ToggleChip } from '@/components/ui/toggle-chip'
 import { useState } from 'react'
+import { EmptyMessage } from '@/components/view/RecentItems'
 import { dailyWindow } from '@/lib/period/daily-window'
 import { dailySeries } from '@/lib/time-series'
 import { YoutubeDailyVisitsChart, type YoutubeDailyVisitTop, type YoutubeDayKey } from './YoutubeDailyVisitsChart'
@@ -40,7 +41,9 @@ export function YoutubeDailyVisitsCard({ yt }: { yt: YoutubeModel }) {
           </ToggleChip>
         ))}
       </div>
-      <YoutubeDailyVisitsChart data={daily} dataKey={kind} />
+      {stats.totals.lastVisit === 0
+        ? <EmptyMessage />
+        : <YoutubeDailyVisitsChart data={daily} dataKey={kind} />}
     </Card>
   )
 }

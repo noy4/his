@@ -2,6 +2,7 @@ import type { GithubVisitKind } from '@his/core'
 import { Card, CardTitle } from '@/components/ui/card'
 import { ToggleChip } from '@/components/ui/toggle-chip'
 import { useState } from 'react'
+import { EmptyMessage } from '@/components/view/RecentItems'
 import { dailyWindow } from '@/lib/period/daily-window'
 import { dailySeries } from '@/lib/time-series'
 import { GithubDailyVisitsChart, type GithubDailyVisitTop } from './GithubDailyVisitsChart'
@@ -41,7 +42,9 @@ export function GithubDailyVisitsCard({ gh }: { gh: GithubModel }) {
           </ToggleChip>
         ))}
       </div>
-      <GithubDailyVisitsChart data={daily} dataKey={kind} />
+      {stats.totals.lastVisit === 0
+        ? <EmptyMessage />
+        : <GithubDailyVisitsChart data={daily} dataKey={kind} />}
     </Card>
   )
 }

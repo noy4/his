@@ -84,9 +84,7 @@ export function Dashboard({ app }: { app: ViewContext }) {
             <DailyBars data={daily} avg={dailyAvg} />
           </div>
 
-          {totals.lastVisit === 0 ? (
-            <p className="mt-3 border-t pt-3 text-xs text-muted">No visits in this period</p>
-          ) : (
+          {totals.lastVisit !== 0 && (
             <div className="mt-3 space-y-1 border-t pt-3">
               {!monthly && (
                 <PeriodSummary
