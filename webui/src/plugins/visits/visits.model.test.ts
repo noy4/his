@@ -17,6 +17,9 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
+// let pending rpc continuations and effects finish
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
+
 describe('VisitsModel', () => {
   it('keeps repeated URL visits across pages and their cumulative count', async () => {
     const calls: SearchParams[] = []
@@ -78,6 +81,7 @@ describe('VisitsModel', () => {
       assert.equal(model.loading.value, true)
       current.resolve({ items: [visit(2, 15)], nextCursor: null })
       await current.promise
+      await flush()
       assert.deepEqual(model.items.value.map((item) => item.id), [2])
       assert.equal(model.done.value, true)
     } finally {
@@ -93,7 +97,7 @@ describe('VisitsModel', () => {
     }))
     const state = model.filters
     let unsubscribe = model.subscribe()
-    await Promise.resolve()
+    await flush()
     unsubscribe()
     unsubscribe = model.subscribe()
     assert.equal(calls, 1)
@@ -101,7 +105,7 @@ describe('VisitsModel', () => {
     state.query.value = 'new'
     unsubscribe = model.subscribe()
     try {
-      await Promise.resolve()
+      await flush()
       assert.equal(calls, 2)
       assert.deepEqual(model.items.value.map((item) => item.id), [2])
     } finally {
@@ -154,18 +158,18 @@ describe('VisitsModel', () => {
     model.sentinel.attach({} as Element)
     const unsubscribe = model.subscribe()
     try {
-      await Promise.resolve()
+      await flush()
       assert.equal(observers.length, 1)
       failNext = true
       await assert.rejects(model.loadMore(), /offline/)
       assert.equal(observers.length, 1)
       assert.equal(observers[0]!.disconnected, false)
       observers[0]!.intersect()
-      await Promise.resolve()
+      await flush()
       assert.equal(observers[0]!.disconnected, true)
       assert.equal(observers.length, 2)
       observers[1]!.intersect()
-      await Promise.resolve()
+      await flush()
       assert.equal(model.done.value, true)
       assert.equal(observers[1]!.disconnected, true)
       assert.equal(observers.length, 2)

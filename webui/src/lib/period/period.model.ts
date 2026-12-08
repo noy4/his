@@ -6,7 +6,7 @@ export type PeriodMode = 'month' | 'year' | 'all'
 const MONTH_FORMAT = 'YYYY-MM'
 const YEAR_FORMAT = 'YYYY'
 // mock: open on the previous month so early-month views aren't empty
-const DEFAULT_MONTH_OFFSET = import.meta.env.VITE_USE_MOCK_API === 'true' ? 1 : 0
+const DEFAULT_MONTH_OFFSET = import.meta.env?.VITE_USE_MOCK_API === 'true' ? 1 : 0
 
 export class PeriodModel {
   readonly mode = signal<PeriodMode>('month')
