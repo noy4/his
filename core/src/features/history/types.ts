@@ -3,6 +3,8 @@ import type { Page } from '../../db/query/paging.ts'
 
 export interface StatsParams {
   month?: string
+  /** 'YYYY'; ignored when month is given */
+  year?: string
 }
 
 export interface StatTotals {

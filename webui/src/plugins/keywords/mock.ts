@@ -15,7 +15,7 @@ function keywordItems(): { item: HistoryItem; term: string }[] {
 function mockKeywordSearch(params: KeywordSearchParams): SearchPage {
   const rows = collapseKeywordTerms(
     keywordItems().flatMap(({ item, term }) => {
-      const it = inPeriod(item, params.month)
+      const it = inPeriod(item, { month: params.month })
       return it === null ? [] : [{ item: it, term }]
     }),
   )
@@ -51,7 +51,7 @@ function mockKeywordStats(month?: string): KeywordStats {
   let firstVisit = Number.POSITIVE_INFINITY
   let lastVisit = 0
   for (const { item, term } of keywordItems()) {
-    const it = inPeriod(item, month)
+    const it = inPeriod(item, { month })
     if (it === null) continue
     searches += it.visitCount
     terms.add(term.toLowerCase())

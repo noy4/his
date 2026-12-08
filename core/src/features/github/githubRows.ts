@@ -1,7 +1,7 @@
 import { sql, type Expression, type ExpressionBuilder, type SqlBool } from 'kysely'
 import { parseGithubUrl, type GithubUrlInfo } from './parse.ts'
 import type { EpochMs, HistoryItem } from '../../types.ts'
-import { hiddenExcluded, monthRange, monthWindow } from '../../db/query/filters.ts'
+import { hiddenExcluded, monthRange, timeWindow } from '../../db/query/filters.ts'
 import type { KyselyDb } from '../../db/db.ts'
 import type { DB } from '../../db/schema.ts'
 
@@ -72,7 +72,7 @@ function githubMonthRows(db: KyselyDb, month: string): Promise<GithubRow[]> {
     ])
     .whereRef('visits.url_id', '=', 'urls.id')
     .where(githubUrl)
-    .where(monthWindow(start, end))
+    .where(timeWindow(start, end))
     .where(hiddenExcluded)
     .groupBy('urls.id')
     .execute()
@@ -102,7 +102,7 @@ export async function getGithubVisitDays(db: KyselyDb, month?: string): Promise<
     .where(hiddenExcluded)
   if (month !== undefined) {
     const [start, end] = monthRange(month)
-    builder = builder.where(monthWindow(start, end))
+    builder = builder.where(timeWindow(start, end))
   }
   return builder
     .groupBy(sql`day`)

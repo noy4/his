@@ -2,7 +2,7 @@ import { sql } from 'kysely'
 import type { Stats, StatsParams, StatTotals } from './types.ts'
 import { hostWithoutWww } from '../../util/url.ts'
 import { topBy } from '../../util/top.ts'
-import { hiddenExcluded, monthRange, monthWindow } from '../../db/query/filters.ts'
+import { hiddenExcluded, monthRange, timeWindow } from '../../db/query/filters.ts'
 import type { KyselyDb } from '../../db/db.ts'
 
 // Dashboard aggregates; shape mirrors the WebUI Stats 1:1.
@@ -107,7 +107,7 @@ async function monthStats(db: KyselyDb, month: string): Promise<Stats> {
       eb.fn.min('visits.visit_time').as('first_visit_time'),
       eb.fn.max('visits.visit_time').as('last_visit_time'),
     ])
-    .where(monthWindow(start, end))
+    .where(timeWindow(start, end))
     .where(hiddenExcluded)
     .groupBy('urls.url')
     .execute()
@@ -140,7 +140,7 @@ async function monthStats(db: KyselyDb, month: string): Promise<Stats> {
       sql<string>`strftime('%H', visit_time / 1000, 'unixepoch', 'localtime')`.as('hour'),
       eb.fn.countAll().as('visits'),
     ])
-    .where(monthWindow(start, end))
+    .where(timeWindow(start, end))
     .where(hiddenExcluded)
     .groupBy(sql`hour`)
     .execute()) {
@@ -155,7 +155,7 @@ async function monthStats(db: KyselyDb, month: string): Promise<Stats> {
       sql<string>`strftime('%w', visit_time / 1000, 'unixepoch', 'localtime')`.as('dow'),
       eb.fn.countAll().as('visits'),
     ])
-    .where(monthWindow(start, end))
+    .where(timeWindow(start, end))
     .where(hiddenExcluded)
     .groupBy(sql`dow`)
     .execute()) {
@@ -169,7 +169,7 @@ async function monthStats(db: KyselyDb, month: string): Promise<Stats> {
       sql<string>`DATE(visit_time / 1000, 'unixepoch', 'localtime')`.as('day'),
       eb.fn.countAll().as('visits'),
     ])
-    .where(monthWindow(start, end))
+    .where(timeWindow(start, end))
     .where(hiddenExcluded)
     .groupBy(sql`day`)
     .orderBy(sql`day`)

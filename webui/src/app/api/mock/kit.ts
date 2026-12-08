@@ -40,10 +40,19 @@ export function sortByDay(byDay: Map<string, number>): { day: string; visits: nu
     .map(([day, visits]) => ({ day, visits }))
 }
 
-// month → item narrowed to that month's visits (counts / first / last), or null if unvisited
-export function inPeriod(item: HistoryItem, month?: string): HistoryItem | null {
-  if (month === undefined) return item
-  const visits = (MOCK_VISITS.get(item.id) ?? []).filter((visit) => isoDay(visit.visitTime).slice(0, 7) === month)
+export type MockPeriod = { month?: string; year?: string }
+
+// day ('YYYY-MM-DD') matches a month ('YYYY-MM') or a year ('YYYY'); month wins
+export function dayInPeriod(day: string, { month, year }: MockPeriod = {}): boolean {
+  if (month !== undefined) return day.slice(0, 7) === month
+  if (year !== undefined) return day.slice(0, 4) === year
+  return true
+}
+
+// period → item narrowed to that period's visits (counts / first / last), or null if unvisited
+export function inPeriod(item: HistoryItem, period: MockPeriod = {}): HistoryItem | null {
+  if (period.month === undefined && period.year === undefined) return item
+  const visits = (MOCK_VISITS.get(item.id) ?? []).filter((visit) => dayInPeriod(isoDay(visit.visitTime), period))
   if (visits.length === 0) return null
   const times = visits.map((visit) => visit.visitTime)
   return {

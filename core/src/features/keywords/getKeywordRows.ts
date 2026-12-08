@@ -1,7 +1,7 @@
 import { sql, type Expression, type ExpressionBuilder, type SqlBool } from 'kysely'
 import { parseSearchQuery, SEARCH_HOSTS, type SearchQueryInfo } from './parse.ts'
 import type { HistoryItem } from '../../types.ts'
-import { hiddenExcluded, monthRange, monthWindow } from '../../db/query/filters.ts'
+import { hiddenExcluded, monthRange, timeWindow } from '../../db/query/filters.ts'
 import type { KyselyDb } from '../../db/db.ts'
 import type { DB } from '../../db/schema.ts'
 
@@ -69,7 +69,7 @@ function keywordMonthRows(db: KyselyDb, month: string): Promise<KeywordRow[]> {
     ])
     .whereRef('visits.url_id', '=', 'urls.id')
     .where(searchUrl)
-    .where(monthWindow(start, end))
+    .where(timeWindow(start, end))
     .where(hiddenExcluded)
     .groupBy('urls.id')
     .execute()
@@ -96,7 +96,7 @@ export async function getKeywordVisitDays(db: KyselyDb, month?: string): Promise
     .where(hiddenExcluded)
   if (month !== undefined) {
     const [start, end] = monthRange(month)
-    builder = builder.where(monthWindow(start, end))
+    builder = builder.where(timeWindow(start, end))
   }
   return builder
     .groupBy(sql`day`)

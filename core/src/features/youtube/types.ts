@@ -53,6 +53,7 @@ export interface YoutubeStats {
 
 export interface YoutubeSearchParams {
   month?: string
+  year?: string
   kind?: YoutubeVisitKind
   cursor?: string
   limit?: number

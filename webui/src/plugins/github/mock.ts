@@ -18,7 +18,7 @@ function githubItems(): { item: HistoryItem; urlInfo: GithubUrlInfo }[] {
 
 function githubPeriod(month?: string): { item: HistoryItem; urlInfo: GithubUrlInfo }[] {
   return githubItems().flatMap(({ item, urlInfo }) => {
-    const it = inPeriod(item, month)
+    const it = inPeriod(item, { month })
     return it ? [{ item: it, urlInfo }] : []
   })
 }

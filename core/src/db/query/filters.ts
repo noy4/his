@@ -2,7 +2,7 @@ import type { Expression, ExpressionBuilder, SqlBool } from 'kysely'
 import type { EpochMs } from '../../types.ts'
 import type { DB } from '../schema.ts'
 
-// Shared row scoping: hidden exclusion + month window.
+// Shared row scoping: hidden exclusion + time windows.
 
 /** user-hidden URLs are excluded from every query */
 export function hiddenExcluded(eb: ExpressionBuilder<DB, 'urls'>): Expression<SqlBool> {
@@ -16,6 +16,7 @@ export function hiddenExcluded(eb: ExpressionBuilder<DB, 'urls'>): Expression<Sq
 }
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
+const YEAR_RE = /^\d{4}$/
 
 /** `YYYY-MM` → [start, end) epoch ms, local. */
 export function monthRange(month: string): [EpochMs, EpochMs] {
@@ -33,8 +34,34 @@ export function monthRange(month: string): [EpochMs, EpochMs] {
   return [start.getTime(), end.getTime()]
 }
 
+/** `YYYY` → [start, end) epoch ms, local. */
+export function yearRange(year: string): [EpochMs, EpochMs] {
+  if (!YEAR_RE.test(year))
+    throw new Error(`year: 'YYYY' required, got ${year}`)
+  const y = Number(year)
+  const start = new Date(0)
+  start.setFullYear(y, 0, 1)
+  start.setHours(0, 0, 0, 0)
+  const end = new Date(0)
+  end.setFullYear(y + 1, 0, 1)
+  end.setHours(0, 0, 0, 0)
+  return [start.getTime(), end.getTime()]
+}
+
+export interface Period {
+  month?: string
+  year?: string
+}
+
+/** [start, end) for a period; month wins when both are given. undefined = all time. */
+export function periodRange({ month, year }: Period = {}): [EpochMs, EpochMs] | undefined {
+  if (month !== undefined) return monthRange(month)
+  if (year !== undefined) return yearRange(year)
+  return undefined
+}
+
 // [start, end) visit-time predicate.
-export function monthWindow(start: EpochMs, end: EpochMs) {
+export function timeWindow(start: EpochMs, end: EpochMs) {
   return (eb: ExpressionBuilder<DB, 'visits'>): Expression<SqlBool> =>
     eb.and([
       eb('visits.visit_time', '>=', start),

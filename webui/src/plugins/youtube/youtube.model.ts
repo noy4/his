@@ -56,7 +56,7 @@ export class YoutubeModel {
   async reload(): Promise<void> {
     const id = ++this.#statsReq
     const visits = this.loadVisits()
-    const result = await this.api.stats({ month: this.period.month })
+    const result = await this.api.stats(this.period.scope)
     if (id === this.#statsReq) this.stats.value = result
     await visits
   }
@@ -66,7 +66,7 @@ export class YoutubeModel {
     const cursor = append ? this.nextCursor.value ?? undefined : undefined
     if (append && !cursor) return
     const page = await this.api.search({
-      month: this.period.month,
+      ...this.period.scope,
       kind: this.kind.value,
       cursor,
       limit: PAGE,

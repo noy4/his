@@ -4,7 +4,7 @@ import { parseYoutubeTitle } from '@his/core'
 import { cn } from 'cn'
 import { dateLabel, daySpan } from '@/lib/date'
 import { fmtNum } from '@/lib/format'
-import { MonthNav, PeriodToggle } from '@/lib/period/Period'
+import { MonthNav, PeriodToggle, YearNav } from '@/lib/period/Period'
 import { useModel } from '@/lib/useModel'
 import BoltIcon from '~icons/mdi/lightning-bolt'
 import EyeIcon from '~icons/mdi/eye-outline'
@@ -24,12 +24,13 @@ export function Youtube({ app }: { app: ViewContext }) {
   const stats = yt.stats.value
   if (!stats) return <YoutubeSkeleton />
   const monthly = yt.period.monthly.value
+  const yearly = yt.period.yearly.value
 
   return (
     <ViewRoot>
       <StatsHeaderRoot>
-        {monthly ? <MonthNav period={yt.period} /> : <div />}
-        <PeriodToggle period={yt.period} />
+        {monthly ? <MonthNav period={yt.period} /> : yearly ? <YearNav period={yt.period} /> : <div />}
+        <PeriodToggle period={yt.period} modes={['month', 'year', 'all']} />
       </StatsHeaderRoot>
       <StatsContentRoot>
         <OverviewCard yt={yt} />
@@ -57,7 +58,7 @@ function OverviewCard({ yt }: { yt: YoutubeModel }) {
         <Stat label="videos" value={fmtNum(totals.videos)} icon={VideoIcon} />
         <Stat label="shorts" value={fmtNum(totals.shorts)} icon={BoltIcon} />
       </div>
-      {!monthly && (
+      {!monthly && totals.lastVisit > 0 && (
         <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
           <span className="text-xs text-muted">Period</span>
           <span className="flex items-center gap-1.5 text-xs text-muted">
@@ -74,7 +75,7 @@ function OverviewCard({ yt }: { yt: YoutubeModel }) {
 
 function TopVideosCard({ yt }: { yt: YoutubeModel }) {
   const stats = yt.stats.value
-  if (!stats) return null
+  if (!stats || stats.topVideos.length === 0) return null
   return (
     <Card>
       <CardTitle>Top Videos</CardTitle>

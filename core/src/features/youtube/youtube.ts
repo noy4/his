@@ -2,6 +2,7 @@ import { matchesYoutubeKind, parseYoutubeUrl, visitKindOf, youtubeItemKey, type 
 import { getYoutubeRows, getYoutubeVisitDays } from './youtubeRows.ts'
 import type { YoutubeDayItem, YoutubeDayKind, YoutubeStats, YoutubeSearchParams, YoutubeVisitKind } from './types.ts'
 import type { StatsParams } from '../history/types.ts'
+import type { Period } from '../../db/query/filters.ts'
 import type { EpochMs, HistoryItem } from '../../types.ts'
 import { clampLimit, decodeCursor, paginate } from '../../db/query/paging.ts'
 import type { Page } from '../../db/query/paging.ts'
@@ -14,7 +15,7 @@ const TOP = 5
 const DAY_TOP = 3
 
 /** YouTube totals + top videos (month-scoped when given). */
-export async function youtubeStats(db: KyselyDb, { month }: StatsParams = {}): Promise<YoutubeStats> {
+export async function youtubeStats(db: KyselyDb, params: StatsParams = {}): Promise<YoutubeStats> {
   const videoIds = new Set<string>()
   const shortIds = new Set<string>()
   const top = new Map<string, {
@@ -35,7 +36,7 @@ export async function youtubeStats(db: KyselyDb, { month }: StatsParams = {}): P
   let lastVisit = 0
 
   // accumulate totals and top videos per URL
-  for (const { item, urlInfo } of await getYoutubeRows(db, month)) {
+  for (const { item, urlInfo } of await getYoutubeRows(db, params)) {
     visits += item.visitCount
     firstVisit = (firstVisit === 0 || item.firstVisit < firstVisit)
       ? item.firstVisit
@@ -83,8 +84,8 @@ export async function youtubeStats(db: KyselyDb, { month }: StatsParams = {}): P
       lastVisit,
     },
     kindCounts,
-    byDay: await youtubeByDay(db, month),
-    byDayTop: await youtubeDayTop(db, month),
+    byDay: await youtubeByDay(db, params),
+    byDayTop: await youtubeDayTop(db, params),
     topVideos: topBy([...top.values()].map((e) => e.value), {
       limit: TOP,
       score: (v) => v.visits,
@@ -99,9 +100,9 @@ function dayKindOf(urlInfo: YoutubeUrlInfo): YoutubeDayKind {
 }
 
 // daily visit counts split by video kind; 'all' is the day total
-async function youtubeByDay(db: KyselyDb, month?: string): Promise<YoutubeStats['byDay']> {
+async function youtubeByDay(db: KyselyDb, period: Period): Promise<YoutubeStats['byDay']> {
   const byDay = new Map<string, YoutubeStats['byDay'][number]>()
-  for (const row of await getYoutubeVisitDays(db, month)) {
+  for (const row of await getYoutubeVisitDays(db, period)) {
     const urlInfo = parseYoutubeUrl(row.url)
     if (urlInfo === null) continue
     const bucket = byDay.get(row.day) ?? { day: row.day, all: 0, video: 0, shorts: 0, other: 0 }
@@ -113,9 +114,9 @@ async function youtubeByDay(db: KyselyDb, month?: string): Promise<YoutubeStats[
 }
 
 // per-day top items (most recently visited first) per kind, for chart tooltips
-async function youtubeDayTop(db: KyselyDb, month?: string): Promise<YoutubeStats['byDayTop']> {
+async function youtubeDayTop(db: KyselyDb, period: Period): Promise<YoutubeStats['byDayTop']> {
   const days = new Map<string, Record<YoutubeDayKind, Map<string, YoutubeDayItem>>>()
-  for (const row of await getYoutubeVisitDays(db, month)) {
+  for (const row of await getYoutubeVisitDays(db, period)) {
     const urlInfo = parseYoutubeUrl(row.url)
     if (urlInfo === null) continue
     const kind = visitKindOf(urlInfo)
@@ -165,7 +166,7 @@ export async function youtubeSearch(db: KyselyDb, params: YoutubeSearchParams = 
     ? null
     : decodeCursor(params.cursor)
 
-  const rows = (await getYoutubeRows(db, params.month))
+  const rows = (await getYoutubeRows(db, params))
     .filter(({ urlInfo }) => matchesYoutubeKind(urlInfo, kind))
     .map(({ item }) => item)
   const rowsAfterCursor = cursor === null

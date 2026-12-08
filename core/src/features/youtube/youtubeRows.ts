@@ -1,11 +1,11 @@
 import { sql, type Expression, type ExpressionBuilder, type SqlBool } from 'kysely'
 import { parseYoutubeUrl, mergeYoutubeRows, type YoutubeUrlInfo } from './parse.ts'
 import type { EpochMs, HistoryItem } from '../../types.ts'
-import { hiddenExcluded, monthRange, monthWindow } from '../../db/query/filters.ts'
+import { hiddenExcluded, periodRange, timeWindow, type Period } from '../../db/query/filters.ts'
 import type { KyselyDb } from '../../db/db.ts'
 import type { DB } from '../../db/schema.ts'
 
-// youtube.com / youtu.be rows, parsed to { item, urlInfo }. month ('YYYY-MM') narrows counts to that month.
+// youtube.com / youtu.be rows, parsed to { item, urlInfo }. month ('YYYY-MM') or year ('YYYY') narrows counts.
 
 interface YoutubeRow {
   id: number
@@ -27,10 +27,11 @@ function youtubeUrl(eb: ExpressionBuilder<DB, 'urls'>): Expression<SqlBool> {
   ])
 }
 
-export async function getYoutubeRows(db: KyselyDb, month?: string): Promise<{ item: HistoryItem; urlInfo: YoutubeUrlInfo }[]> {
-  const rows: YoutubeRow[] = month === undefined
+export async function getYoutubeRows(db: KyselyDb, period: Period = {}): Promise<{ item: HistoryItem; urlInfo: YoutubeUrlInfo }[]> {
+  const range = periodRange(period)
+  const rows: YoutubeRow[] = range === undefined
     ? await youtubeAllRows(db)
-    : await youtubeMonthRows(db, month)
+    : await youtubeScopedRows(db, range)
   return mergeYoutubeRows(rows.flatMap((row) => {
     const urlInfo = parseYoutubeUrl(row.url)
     if (urlInfo === null) return []
@@ -57,10 +58,9 @@ function youtubeAllRows(db: KyselyDb): Promise<YoutubeRow[]> {
     .execute()
 }
 
-// month rows: recount from visits (urls cannot scope to a month);
+// scoped rows: recount from visits (urls cannot scope to a month or year);
 // urls-first (crossJoin) so the LIKE filter spares non-youtube visits — revisit for narrow windows
-function youtubeMonthRows(db: KyselyDb, month: string): Promise<YoutubeRow[]> {
-  const [start, end] = monthRange(month)
+function youtubeScopedRows(db: KyselyDb, [start, end]: [EpochMs, EpochMs]): Promise<YoutubeRow[]> {
   return db
     .selectFrom('urls')
     .crossJoin('visits')
@@ -75,7 +75,7 @@ function youtubeMonthRows(db: KyselyDb, month: string): Promise<YoutubeRow[]> {
     ])
     .whereRef('visits.url_id', '=', 'urls.id')
     .where(youtubeUrl)
-    .where(monthWindow(start, end))
+    .where(timeWindow(start, end))
     .where(hiddenExcluded)
     .groupBy('urls.id')
     .execute()
@@ -91,7 +91,7 @@ export interface YoutubeDayRow {
   lastVisit: EpochMs
 }
 
-export async function getYoutubeVisitDays(db: KyselyDb, month?: string): Promise<YoutubeDayRow[]> {
+export async function getYoutubeVisitDays(db: KyselyDb, period: Period = {}): Promise<YoutubeDayRow[]> {
   let builder = db
     .selectFrom('urls')
     .crossJoin('visits')
@@ -105,9 +105,9 @@ export async function getYoutubeVisitDays(db: KyselyDb, month?: string): Promise
     .whereRef('visits.url_id', '=', 'urls.id')
     .where(youtubeUrl)
     .where(hiddenExcluded)
-  if (month !== undefined) {
-    const [start, end] = monthRange(month)
-    builder = builder.where(monthWindow(start, end))
+  const range = periodRange(period)
+  if (range !== undefined) {
+    builder = builder.where(timeWindow(range[0], range[1]))
   }
   return builder
     .groupBy(sql`day`)
