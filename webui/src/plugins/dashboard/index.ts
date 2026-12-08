@@ -6,6 +6,6 @@ export const dashboard: ViewPlugin = {
   name: 'dashboard',
   label: 'Dashboard',
   icon: ChartBoxOutline,
-  category: 'primary',
+  category: 'main',
   View: Dashboard,
 }

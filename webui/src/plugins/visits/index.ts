@@ -6,6 +6,6 @@ export const visits: ViewPlugin = {
   name: 'visits',
   label: 'Visits',
   icon: HistoryIcon,
-  category: 'primary',
+  category: 'main',
   View: Visits,
 }

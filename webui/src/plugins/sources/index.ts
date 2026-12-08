@@ -6,5 +6,6 @@ export const sources: ViewPlugin = {
   name: 'sources',
   label: 'Sources',
   icon: DatabaseImport,
+  category: 'config',
   View: Sources,
 }

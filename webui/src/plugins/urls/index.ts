@@ -6,6 +6,6 @@ export const urls: ViewPlugin = {
   name: 'urls',
   label: 'URLs',
   icon: LinkIcon,
-  category: 'primary',
+  category: 'main',
   View: Urls,
 }

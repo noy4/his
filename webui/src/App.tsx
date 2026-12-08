@@ -1,45 +1,18 @@
-import type { IconComponent } from '@/components/icons'
 import { cn } from 'cn'
 import { AppModel } from '@/app/app'
+import { navItems, viewItems } from '@/plugins/nav'
 import { VIEW_PLUGINS } from '@/plugins/registry'
 import type { ViewPlugin } from '@/plugins/types'
 import type { ReactNode } from 'react'
 import History from '~icons/mdi/history'
 import { useModel } from './lib/useModel'
 
-type ViewDef = {
-  id: string
-  label: string
-  icon: IconComponent
-  content: (props: { app: AppModel }) => ReactNode
-}
-
-type NavItem = ViewDef | { type: 'divider' }
-
-function pluginView(plugin: ViewPlugin): ViewDef {
-  return {
-    id: plugin.name,
-    label: plugin.label,
-    icon: plugin.icon,
-    content: plugin.View,
-  }
-}
-
-const PRIMARY_PLUGINS = VIEW_PLUGINS.filter((p) => p.category === 'primary').map(pluginView)
-const TOOL_PLUGINS = VIEW_PLUGINS.filter((p) => p.category !== 'primary' && p.category !== 'utility').map(pluginView)
-const UTILITY_PLUGINS = VIEW_PLUGINS.filter((p) => p.category === 'utility').map(pluginView)
-
-const NAV_ITEMS: NavItem[] = [
-  ...PRIMARY_PLUGINS,
-  ...(TOOL_PLUGINS.length > 0 ? [{ type: 'divider' as const }, ...TOOL_PLUGINS] : []),
-  ...(UTILITY_PLUGINS.length > 0 ? [{ type: 'divider' as const }, ...UTILITY_PLUGINS] : []),
-]
-
-const VIEWS = NAV_ITEMS.filter((item): item is ViewDef => !('type' in item))
+const NAV_ITEMS = navItems(VIEW_PLUGINS)
+const VIEWS = viewItems(NAV_ITEMS)
 
 export default function App() {
   const app = useModel(() => new AppModel())
-  const CurrentView = VIEWS.find((v) => v.id === app.view.value)?.content
+  const CurrentView = VIEWS.find((v) => v.name === app.view.value)?.View
 
   return (
     <Root>
@@ -99,10 +72,10 @@ function ViewNav({ app }: { app: AppModel }) {
           ? <ViewNavDivider key={`divider-${i}`} />
           : (
             <ViewNavItem
-              key={item.id}
+              key={item.name}
               view={item}
-              active={view === item.id}
-              onClick={() => app.setView(item.id)}
+              active={view === item.name}
+              onClick={() => app.setView(item.name)}
             />
           ),
       )}
@@ -130,7 +103,7 @@ function ViewNavItem({
   active,
   onClick,
 }: {
-  view: ViewDef
+  view: ViewPlugin
   active: boolean
   onClick: () => void
 }) {

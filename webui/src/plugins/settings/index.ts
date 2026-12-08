@@ -6,6 +6,6 @@ export const settings: ViewPlugin = {
   name: 'settings',
   label: 'Settings',
   icon: Cog,
-  category: 'utility',
+  category: 'config',
   View: Settings,
 }

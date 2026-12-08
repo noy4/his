@@ -13,8 +13,8 @@ export interface ViewPlugin {
   name: string
   label: string
   icon: IconComponent
-  // nav group: 'primary' first, omitted means 'tools', 'utility' last (Settings)
-  category?: 'primary' | 'tools' | 'utility'
+  // nav group; groups render in first-seen order, omitted means 'tools'
+  category?: 'main' | 'tools' | 'config'
   View: (props: { app: ViewContext }) => ReactNode
   mock?: PluginMock
 }
