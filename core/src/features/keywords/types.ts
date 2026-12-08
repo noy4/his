@@ -12,6 +12,7 @@ export interface KeywordStats {
 
 export interface KeywordSearchParams {
   month?: string
+  year?: string
   cursor?: string
   limit?: number
 }

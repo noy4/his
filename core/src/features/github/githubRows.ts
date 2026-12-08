@@ -1,11 +1,11 @@
 import { sql, type Expression, type ExpressionBuilder, type SqlBool } from 'kysely'
 import { parseGithubUrl, type GithubUrlInfo } from './parse.ts'
 import type { EpochMs, HistoryItem } from '../../types.ts'
-import { hiddenExcluded, monthRange, timeWindow } from '../../db/query/filters.ts'
+import { hiddenExcluded, periodRange, timeWindow, type Period } from '../../db/query/filters.ts'
 import type { KyselyDb } from '../../db/db.ts'
 import type { DB } from '../../db/schema.ts'
 
-// github.com rows, parsed to { item, urlInfo }. month ('YYYY-MM') narrows counts to that month.
+// github.com rows, parsed to { item, urlInfo }. month ('YYYY-MM') or year ('YYYY') narrows counts.
 
 interface GithubRow {
   id: number
@@ -25,10 +25,11 @@ function githubUrl(eb: ExpressionBuilder<DB, 'urls'>): Expression<SqlBool> {
   ])
 }
 
-export async function getGithubRows(db: KyselyDb, month?: string): Promise<{ item: HistoryItem; urlInfo: GithubUrlInfo }[]> {
-  const rows: GithubRow[] = month === undefined
+export async function getGithubRows(db: KyselyDb, period: Period = {}): Promise<{ item: HistoryItem; urlInfo: GithubUrlInfo }[]> {
+  const range = periodRange(period)
+  const rows: GithubRow[] = range === undefined
     ? await githubAllRows(db)
-    : await githubMonthRows(db, month)
+    : await githubScopedRows(db, range)
   return rows.flatMap((row) => {
     const urlInfo = parseGithubUrl(row.url)
     if (urlInfo === null) return []
@@ -54,10 +55,9 @@ function githubAllRows(db: KyselyDb): Promise<GithubRow[]> {
     .execute()
 }
 
-// month rows: recount from visits (urls cannot scope to a month);
+// scoped rows: recount from visits (urls cannot scope to a month or year);
 // urls-first (crossJoin) so the LIKE filter spares non-github visits — revisit for narrow windows
-function githubMonthRows(db: KyselyDb, month: string): Promise<GithubRow[]> {
-  const [start, end] = monthRange(month)
+function githubScopedRows(db: KyselyDb, [start, end]: [EpochMs, EpochMs]): Promise<GithubRow[]> {
   return db
     .selectFrom('urls')
     .crossJoin('visits')
@@ -87,7 +87,7 @@ export interface GithubDayRow {
   lastVisit: EpochMs
 }
 
-export async function getGithubVisitDays(db: KyselyDb, month?: string): Promise<GithubDayRow[]> {
+export async function getGithubVisitDays(db: KyselyDb, period: Period = {}): Promise<GithubDayRow[]> {
   let builder = db
     .selectFrom('urls')
     .crossJoin('visits')
@@ -100,8 +100,9 @@ export async function getGithubVisitDays(db: KyselyDb, month?: string): Promise<
     .whereRef('visits.url_id', '=', 'urls.id')
     .where(githubUrl)
     .where(hiddenExcluded)
-  if (month !== undefined) {
-    const [start, end] = monthRange(month)
+  const range = periodRange(period)
+  if (range !== undefined) {
+    const [start, end] = range
     builder = builder.where(timeWindow(start, end))
   }
   return builder

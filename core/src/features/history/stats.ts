@@ -2,18 +2,21 @@ import { sql } from 'kysely'
 import type { Stats, StatsParams, StatTotals } from './types.ts'
 import { hostWithoutWww } from '../../util/url.ts'
 import { topBy } from '../../util/top.ts'
-import { hiddenExcluded, monthRange, timeWindow } from '../../db/query/filters.ts'
+import { hiddenExcluded, periodRange, timeWindow } from '../../db/query/filters.ts'
 import type { KyselyDb } from '../../db/db.ts'
+import type { EpochMs } from '../../types.ts'
 
 // Dashboard aggregates; shape mirrors the WebUI Stats 1:1.
-// Buckets use server-local time, days 'YYYY-MM-DD'; month ('YYYY-MM') scopes
-// everything to that calendar month (totals count URLs visited in it).
+// Buckets use server-local time, days 'YYYY-MM-DD'; month ('YYYY-MM') or year
+// ('YYYY') scopes everything to that calendar period (totals count URLs
+// visited in it). Month wins when both are given.
 
 // time bucketing uses plain SQL.
-export async function stats(db: KyselyDb, { month }: StatsParams = {}): Promise<Stats> {
-  return month === undefined
+export async function stats(db: KyselyDb, { month, year }: StatsParams = {}): Promise<Stats> {
+  const range = periodRange({ month, year })
+  return range === undefined
     ? allTimeStats(db)
-    : monthStats(db, month)
+    : periodStats(db, range)
 }
 
 // --- implementation ---
@@ -96,8 +99,7 @@ async function allTimeStats(db: KyselyDb): Promise<Stats> {
   }
 }
 
-async function monthStats(db: KyselyDb, month: string): Promise<Stats> {
-  const [start, end] = monthRange(month)
+async function periodStats(db: KyselyDb, [start, end]: readonly [EpochMs, EpochMs]): Promise<Stats> {
   const urlGroups = await db
     .selectFrom('visits')
     .innerJoin('urls', 'urls.id', 'visits.url_id')

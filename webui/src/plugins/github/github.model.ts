@@ -59,7 +59,7 @@ export class GithubModel {
   async reload(): Promise<void> {
     const id = ++this.#statsReq
     const visits = this.loadVisits()
-    const result = await this.api.stats({ month: this.period.month })
+    const result = await this.api.stats(this.period.scope)
     if (id === this.#statsReq) this.stats.value = result
     await visits
   }
@@ -70,7 +70,7 @@ export class GithubModel {
     if (append && !cursor) return
     const f = this.filter.value
     const page = await this.api.search({
-      month: this.period.month,
+      ...this.period.scope,
       owner: f?.owner,
       repo: f?.repo,
       kind: this.kind.value,

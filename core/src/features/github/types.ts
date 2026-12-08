@@ -60,6 +60,7 @@ export interface GithubStats {
 
 export interface GithubSearchParams {
   month?: string
+  year?: string
   owner?: string
   repo?: string
   kind?: GithubVisitKind

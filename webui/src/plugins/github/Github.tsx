@@ -9,7 +9,7 @@ import AccountIcon from '~icons/mdi/account-group-outline'
 import EyeIcon from '~icons/mdi/eye-outline'
 import PullIcon from '~icons/octicon/git-pull-request-16'
 import RepoIcon from '~icons/octicon/repo-16'
-import { MonthNav, PeriodToggle } from '@/lib/period/Period'
+import { MonthNav, PeriodToggle, YearNav } from '@/lib/period/Period'
 import {
   Stat,
   StatsContentRoot,
@@ -31,11 +31,12 @@ export function Github({ app }: { app: ViewContext }) {
   if (!stats) return <GithubSkeleton />
 
   const monthly = gh.period.monthly.value
+  const yearly = gh.period.yearly.value
 
   return (
     <ViewRoot>
       <StatsHeaderRoot>
-        {monthly ? <MonthNav period={gh.period} /> : <div />}
+        {monthly ? <MonthNav period={gh.period} /> : yearly ? <YearNav period={gh.period} /> : <div />}
         <PeriodToggle period={gh.period} />
       </StatsHeaderRoot>
 
@@ -68,7 +69,7 @@ function OverviewCard({ gh }: { gh: GithubModel }) {
         <Stat label="owners" value={fmtNum(totals.owners)} icon={AccountIcon} />
         <Stat label="Issues / PRs" value={fmtNum(totals.items)} icon={PullIcon} />
       </div>
-      {!monthly && (
+      {!monthly && totals.lastVisit > 0 && (
         <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
           <span className="text-xs text-muted">Period</span>
           <span className="flex items-center gap-1.5 text-xs text-muted">

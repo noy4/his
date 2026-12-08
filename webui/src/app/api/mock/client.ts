@@ -5,8 +5,8 @@ import { isoDay } from '@/lib/date'
 import { VIEW_PLUGINS } from '@/plugins/registry'
 import {
   DEFAULT_LIMIT, MOCK_DISCOVERED, MOCK_SOURCES, MOCK_VISITS,
-  byLastVisitDesc, decodeCursor, encodeCursor, getHiddenPatterns, hiddenUrlCount,
-  paginate, setHiddenPatterns, sortByDay, visibleItems,
+  byLastVisitDesc, dayInPeriod, decodeCursor, encodeCursor, getHiddenPatterns, hiddenUrlCount,
+  paginate, setHiddenPatterns, sortByDay, visibleItems, type MockPeriod,
 } from './kit'
 
 const SYNC_DELAY_MS = 600
@@ -53,7 +53,7 @@ function computeStats(): Stats {
   }
 }
 
-function computeMonthlyStats(month: string): Stats {
+function computeScopedStats(period: MockPeriod): Stats {
   const byHour = new Array<number>(24).fill(0)
   const byDow = new Array<number>(7).fill(0)
   const byDay = new Map<string, number>()
@@ -67,7 +67,7 @@ function computeMonthlyStats(month: string): Stats {
     const host = hostWithoutWww(it.url)
     for (const v of MOCK_VISITS.get(it.id) ?? []) {
       const day = isoDay(v.visitTime)
-      if (day.slice(0, 7) !== month) continue
+      if (!dayInPeriod(day, period)) continue
       visits += 1
       visitedUrls.add(it.id)
       firstVisit = Math.min(firstVisit, v.visitTime)
@@ -221,8 +221,10 @@ function searchVisits(params: SearchParams): SearchVisitsPage {
 
 const coreApi: CoreRpc = {
   history: {
-    async stats({ month } = {}): Promise<Stats> {
-      return month === undefined ? computeStats() : computeMonthlyStats(month)
+    async stats({ month, year } = {}): Promise<Stats> {
+      return month === undefined && year === undefined
+        ? computeStats()
+        : computeScopedStats({ month, year })
     },
     async search(params: SearchParams): Promise<SearchPage> {
       return paginate(findVisible(params), params.cursor, params.limit)

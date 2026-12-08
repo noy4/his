@@ -30,6 +30,10 @@ export function GithubDailyVisitsCard({ gh }: { gh: GithubModel }) {
       const start = `${gh.period.monthKey.value}-01`
       return dailySeries(source, start, dayjs(start).endOf('month').format('YYYY-MM-DD'), ZERO)
     }
+    if (gh.period.yearly.value) {
+      const year = gh.period.yearKey.value
+      return dailySeries(source, `${year}-01-01`, `${year}-12-31`, ZERO)
+    }
     const { firstVisit, lastVisit } = stats.totals
     if (lastVisit === 0) return []
     const end = dayjs(lastVisit)

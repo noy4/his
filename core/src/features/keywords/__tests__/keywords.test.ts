@@ -52,6 +52,18 @@ describe('keywordsStats', () => {
     const all = await keywordsStats(db)
     assert.deepEqual(all.totals, { searches: 2, keywords: 2, firstVisit: tSep, lastVisit: t1 })
   })
+
+  it('scopes to a year', async () => {
+    const t2025 = new Date('2025-12-31T23:59:00').getTime()
+    await seedUrl(db, { id: 1, url: 'https://www.google.com/search?q=a', title: 'a', times: [t1] })
+    await seedUrl(db, { id: 2, url: 'https://www.google.com/search?q=b', title: 'b', times: [t2025] })
+
+    const y2026 = await keywordsStats(db, { year: '2026' })
+    assert.deepEqual(y2026.totals, { searches: 1, keywords: 1, firstVisit: t1, lastVisit: t1 })
+
+    const y2025 = await keywordsStats(db, { year: '2025' })
+    assert.equal(y2025.totals.searches, 1)
+  })
 })
 
 describe('keywordsSearch', () => {

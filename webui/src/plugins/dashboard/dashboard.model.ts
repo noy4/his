@@ -24,7 +24,7 @@ export class DashboardModel {
 
   async reload(): Promise<void> {
     const id = ++this.#request
-    const result = await this.rpc<Stats>('history.stats', { month: this.period.month })
+    const result = await this.rpc<Stats>('history.stats', this.period.scope)
     if (id === this.#request) this.stats.value = result
   }
 }

@@ -107,7 +107,8 @@ export async function getYoutubeVisitDays(db: KyselyDb, period: Period = {}): Pr
     .where(hiddenExcluded)
   const range = periodRange(period)
   if (range !== undefined) {
-    builder = builder.where(timeWindow(range[0], range[1]))
+    const [start, end] = range
+    builder = builder.where(timeWindow(start, end))
   }
   return builder
     .groupBy(sql`day`)

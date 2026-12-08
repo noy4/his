@@ -121,6 +121,14 @@ describe('githubStats', () => {
     )
   })
 
+  it('year narrows to that year visits', async () => {
+    const s = await githubStats(db, { year: '2026' })
+    assert.equal(s.totals.visits, 8)
+    assert.ok(s.byDay.length > 0)
+    const empty = await githubStats(db, { year: '2025' })
+    assert.deepEqual(empty.totals, { visits: 0, repos: 0, owners: 0, items: 0, firstVisit: 0, lastVisit: 0 })
+  })
+
   it('empty month', async () => {
     assert.deepEqual((await githubStats(db, { month: '2020-01' })).totals, { visits: 0, repos: 0, owners: 0, items: 0, firstVisit: 0, lastVisit: 0 })
     assert.deepEqual((await githubStats(db, { month: '2020-01' })).byDay, [])

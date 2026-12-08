@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { createDb, migrate, type KyselyDb } from '../../../db/db.ts'
-import { monthRange } from '../../../db/query/filters.ts'
+import { monthRange, yearRange } from '../../../db/query/filters.ts'
 import { stats } from '../stats.ts'
 import { sourceProfile, seedUrl } from '../../../testing/db.ts'
 
@@ -76,6 +76,53 @@ describe('monthly queries', () => {
       await assert.rejects(() => stats(db, { month: '2026-13' }), /YYYY-MM/)
     })
   }
+})
+
+describe('yearly queries', () => {
+  let handle: DatabaseSync
+  let db: KyselyDb
+
+  beforeEach(async () => {
+    handle = new DatabaseSync(':memory:')
+    await migrate(handle)
+    db = createDb(handle)
+  })
+
+  afterEach(() => handle.close())
+
+  it('2026 includes year start and excludes next year start', async () => {
+    await db
+      .insertInto('source_profiles')
+      .values(sourceProfile)
+      .execute()
+    const [start, end] = yearRange('2026')
+    const times = [start - 1, start, start + 1000, end - 1, end]
+    await seedUrl(db, { id: 1, url: 'https://github.com/foo/bar', title: 'foo/bar', times })
+
+    const summary = await stats(db, { year: '2026' })
+    assert.deepEqual(summary.totals, {
+      items: 1, visits: 3, domains: 1, firstVisit: start, lastVisit: end - 1,
+    })
+    assert.deepEqual(summary.topDomains, [{ domain: 'github.com', visits: 3 }])
+    assert.deepEqual(summary.byDay, [
+      { day: '2026-01-01', visits: 2 },
+      { day: '2026-12-31', visits: 1 },
+    ])
+    await assert.rejects(() => stats(db, { year: '26' }), /YYYY/)
+  })
+
+  it('prefers month when both are given', async () => {
+    await db
+      .insertInto('source_profiles')
+      .values(sourceProfile)
+      .execute()
+    const [start] = monthRange('2026-10')
+    await seedUrl(db, { id: 1, url: 'https://github.com/foo/bar', title: 'foo/bar', times: [start] })
+
+    const scoped = await stats(db, { month: '2026-10', year: '2026' })
+    const month = await stats(db, { month: '2026-10' })
+    assert.deepEqual(scoped.totals, month.totals)
+  })
 })
 
 describe('all-time stats', () => {

@@ -4,7 +4,7 @@ import {
   type GithubUrlInfo, type HistoryItem, type SearchPage, type StatsParams,
 } from '@his/core'
 import { isoDay } from '@/lib/date'
-import { MOCK_VISITS, byLastVisitDesc, inPeriod, paginate, visibleItems } from '@/app/api/mock/kit'
+import { MOCK_VISITS, byLastVisitDesc, dayInPeriod, inPeriod, paginate, visibleItems, type MockPeriod } from '@/app/api/mock/kit'
 
 const GITHUB_TOP = 5
 const DAY_TOP = 3
@@ -16,9 +16,9 @@ function githubItems(): { item: HistoryItem; urlInfo: GithubUrlInfo }[] {
   })
 }
 
-function githubPeriod(month?: string): { item: HistoryItem; urlInfo: GithubUrlInfo }[] {
+function githubPeriod(period: MockPeriod = {}): { item: HistoryItem; urlInfo: GithubUrlInfo }[] {
   return githubItems().flatMap(({ item, urlInfo }) => {
-    const it = inPeriod(item, { month })
+    const it = inPeriod(item, period)
     return it ? [{ item: it, urlInfo }] : []
   })
 }
@@ -28,7 +28,7 @@ function cleanTitle(title: string): string {
   return title.split(' · ')[0]
 }
 
-function computeGithubStats(month?: string): GithubStats {
+function computeGithubStats(period: MockPeriod = {}): GithubStats {
   const repos = new Map<string, { owner: string; repo: string; visits: number }>()
   const owners = new Map<string, { visits: number; repos: Set<string> }>()
   const items = new Map<string, GithubStats['topItems'][number] & { last: number }>()
@@ -36,7 +36,7 @@ function computeGithubStats(month?: string): GithubStats {
   let firstVisit = Number.POSITIVE_INFINITY
   let lastVisit = 0
 
-  for (const { item, urlInfo } of githubPeriod(month)) {
+  for (const { item, urlInfo } of githubPeriod(period)) {
     const n = item.visitCount
     visits += n
     firstVisit = Math.min(firstVisit, item.firstVisit)
@@ -71,9 +71,9 @@ function computeGithubStats(month?: string): GithubStats {
       firstVisit: Number.isFinite(firstVisit) ? firstVisit : 0,
       lastVisit,
     },
-    byDay: computeGithubByDay(month),
-    byDayTop: computeGithubByDayTop(month),
-    kindCounts: computeGithubKindCounts(month),
+    byDay: computeGithubByDay(period),
+    byDayTop: computeGithubByDayTop(period),
+    kindCounts: computeGithubKindCounts(period),
     topRepos: [...repos.values()].sort(byVisits).slice(0, GITHUB_TOP),
     topOwners: [...owners]
       .map(([owner, o]) => ({ owner, repos: o.repos.size, visits: o.visits }))
@@ -87,7 +87,7 @@ function computeGithubStats(month?: string): GithubStats {
 }
 
 // per-day visit counts split by github URL kind; 'all' is the row total
-function computeGithubByDay(month?: string): { day: string; all: number; repo: number; issue_pr: number; other: number }[] {
+function computeGithubByDay(period: MockPeriod = {}): { day: string; all: number; repo: number; issue_pr: number; other: number }[] {
   const map = new Map<string, { day: string; all: number; repo: number; issue_pr: number; other: number }>()
   for (const item of visibleItems()) {
     const urlInfo = parseGithubUrl(item.url)
@@ -95,7 +95,7 @@ function computeGithubByDay(month?: string): { day: string; all: number; repo: n
     const kind = urlInfo.root ? 'repo' : urlInfo.kind ? 'issue_pr' : 'other'
     for (const visit of MOCK_VISITS.get(item.id) ?? []) {
       const day = isoDay(visit.visitTime)
-      if (month !== undefined && day.slice(0, 7) !== month) continue
+      if (!dayInPeriod(day, period)) continue
       const row = map.get(day) ?? { day, all: 0, repo: 0, issue_pr: 0, other: 0 }
       row.all += 1
       row[kind] += 1
@@ -106,7 +106,7 @@ function computeGithubByDay(month?: string): { day: string; all: number; repo: n
 }
 
 // per-day top items (most recently visited first) per kind, for chart tooltips
-function computeGithubByDayTop(month?: string): GithubStats['byDayTop'] {
+function computeGithubByDayTop(period: MockPeriod = {}): GithubStats['byDayTop'] {
   const days = new Map<string, Record<GithubDayKind, Map<string, GithubDayItem>>>()
   for (const item of visibleItems()) {
     const urlInfo = parseGithubUrl(item.url)
@@ -115,7 +115,7 @@ function computeGithubByDayTop(month?: string): GithubStats['byDayTop'] {
     const perDay = new Map<string, { visits: number; lastVisit: number }>()
     for (const visit of MOCK_VISITS.get(item.id) ?? []) {
       const day = isoDay(visit.visitTime)
-      if (month !== undefined && day.slice(0, 7) !== month) continue
+      if (!dayInPeriod(day, period)) continue
       const agg = perDay.get(day) ?? { visits: 0, lastVisit: 0 }
       agg.visits += 1
       agg.lastVisit = Math.max(agg.lastVisit, visit.visitTime)
@@ -142,9 +142,9 @@ function computeGithubByDayTop(month?: string): GithubStats['byDayTop'] {
 }
 
 // distinct items per kind, counted the way mockGithubSearch lists them (repo roots merged)
-function computeGithubKindCounts(month?: string): GithubStats['kindCounts'] {
+function computeGithubKindCounts(period: MockPeriod = {}): GithubStats['kindCounts'] {
   const counts: GithubStats['kindCounts'] = { all: 0, repo: 0, issue_pr: 0, other: 0 }
-  for (const { urlInfo } of mergeRepoRoots(githubPeriod(month))) {
+  for (const { urlInfo } of mergeRepoRoots(githubPeriod(period))) {
     counts.all += 1
     counts[classifyDayItem(urlInfo).kind] += 1
   }
@@ -185,7 +185,7 @@ function mockGithubSearch(params: GithubSearchParams): SearchPage {
   const owner = params.owner?.toLowerCase()
   const repo = params.repo?.toLowerCase()
   const kind = params.kind ?? 'all'
-  const rows = mergeRepoRoots(githubPeriod(params.month))
+  const rows = mergeRepoRoots(githubPeriod(params))
     .filter(({ urlInfo }) => (!owner || urlInfo.owner === owner) && (!repo || urlInfo.repo === repo) && matchesKind(urlInfo, kind))
     .map(({ item }) => item)
     .sort(byLastVisitDesc)
@@ -194,8 +194,8 @@ function mockGithubSearch(params: GithubSearchParams): SearchPage {
 
 export const githubMock = {
   github: {
-    async stats({ month }: StatsParams = {}): Promise<GithubStats> {
-      return computeGithubStats(month)
+    async stats(params: StatsParams = {}): Promise<GithubStats> {
+      return computeGithubStats(params)
     },
     async search(params: GithubSearchParams): Promise<SearchPage> {
       return mockGithubSearch(params)

@@ -12,7 +12,7 @@ const PERIOD_OPTIONS: { value: PeriodMode; label: string }[] = [
   { value: 'all', label: 'All time' },
 ]
 
-const DEFAULT_MODES: PeriodMode[] = ['month', 'all']
+const DEFAULT_MODES: PeriodMode[] = ['month', 'year', 'all']
 
 export function PeriodToggle({ period, modes = DEFAULT_MODES }: { period: PeriodModel; modes?: PeriodMode[] }) {
   return (

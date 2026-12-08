@@ -17,7 +17,7 @@ import { ViewRoot } from '@/components/view/ViewRoot'
 import { RANK_MEDALS, RANK_MEDAL_COLORS } from '@/components/view/rank-medals'
 import { DashboardModel } from './dashboard.model'
 import { DashboardSkeleton } from './Dashboard.components'
-import { MonthNav, PeriodToggle } from '@/lib/period/Period'
+import { MonthNav, PeriodToggle, YearNav } from '@/lib/period/Period'
 import {
   Bars,
   DailyBars,
@@ -38,6 +38,7 @@ export function Dashboard({ app }: { app: ViewContext }) {
 
   const { totals } = stats
   const monthly = dashboard.period.monthly.value
+  const yearly = dashboard.period.yearly.value
   const days = daySpan(totals.firstVisit, totals.lastVisit)
 
   const byHour = stats.byHour.map((h) => h.visits)
@@ -48,30 +49,35 @@ export function Dashboard({ app }: { app: ViewContext }) {
   const maxDomainVisits = Math.max(1, ...topDomains.map((d) => d.visits))
   const maxBusiestVisits = Math.max(1, ...busiestDays.map((d) => d.visits))
 
-  const dailyFrom = monthly
-    ? `${dashboard.period.monthKey.value}-01`
-    : totals.lastVisit === 0
-      ? null
-      : isoDay(Math.max(totals.firstVisit, dayjs(totals.lastVisit).subtract(ALL_TIME_DAYS - 1, 'day').valueOf()))
-  const daily = dailyFrom
-    ? dailySeries(
-        stats.byDay ?? [],
-        dailyFrom,
-        monthly ? dayjs(dailyFrom).endOf('month').format('YYYY-MM-DD') : isoDay(totals.lastVisit),
-        { visits: 0 },
-      )
+  const dailyRange = (() => {
+    if (monthly) {
+      const start = `${dashboard.period.monthKey.value}-01`
+      return { start, end: dayjs(start).endOf('month').format('YYYY-MM-DD') }
+    }
+    if (yearly) {
+      const year = dashboard.period.yearKey.value
+      return { start: `${year}-01-01`, end: `${year}-12-31` }
+    }
+    if (totals.lastVisit === 0) return null
+    return {
+      start: isoDay(Math.max(totals.firstVisit, dayjs(totals.lastVisit).subtract(ALL_TIME_DAYS - 1, 'day').valueOf())),
+      end: isoDay(totals.lastVisit),
+    }
+  })()
+  const daily = dailyRange
+    ? dailySeries(stats.byDay ?? [], dailyRange.start, dailyRange.end, { visits: 0 })
     : []
   const dailyTotal = daily.reduce((sum, d) => sum + d.visits, 0)
   const todayKey = dayjs().format('YYYY-MM-DD')
   const elapsedDays = daily.filter((d) => d.day <= todayKey).length
   const dailyAvg = elapsedDays === 0 ? 0 : dailyTotal / elapsedDays
   const activeDays = (stats.byDay ?? []).length
-  const activeDenom = monthly ? elapsedDays : days
+  const activeDenom = monthly || yearly ? elapsedDays : days
 
   return (
     <ViewRoot>
       <StatsHeaderRoot>
-        {monthly ? <MonthNav period={dashboard.period} /> : <div />}
+        {monthly ? <MonthNav period={dashboard.period} /> : yearly ? <YearNav period={dashboard.period} /> : <div />}
         <PeriodToggle period={dashboard.period} />
       </StatsHeaderRoot>
 
@@ -82,7 +88,9 @@ export function Dashboard({ app }: { app: ViewContext }) {
             <Stat label="visits" value={fmtNum(totals.visits)} icon={EyeIcon} />
             <Stat label="URLs" value={fmtNum(totals.items)} icon={LinkIcon} />
             <Stat label="domains" value={fmtNum(totals.domains)} icon={WebIcon} />
-            {!monthly && <Stat label="days tracked" value={fmtNum(days)} icon={CalendarIcon} />}
+            {!monthly && totals.lastVisit !== 0 && (
+              <Stat label="days tracked" value={fmtNum(days)} icon={CalendarIcon} />
+            )}
           </div>
 
           <div className="mt-4">
@@ -159,7 +167,7 @@ export function Dashboard({ app }: { app: ViewContext }) {
           </ol>
         </Card>
 
-        {!monthly && (
+        {!monthly && busiestDays.length > 0 && (
           <Card>
             <CardTitle>Busiest Days</CardTitle>
             <ol className="space-y-1 text-sm">

@@ -5,7 +5,7 @@ import dayjs from 'dayjs'
 import { dateLabel, daySpan, isoDay, timeLabel } from '@/lib/date'
 import { fmtNum } from '@/lib/format'
 import { ALL_TIME_DAYS, dailySeries } from '@/lib/time-series'
-import { MonthNav, PeriodToggle } from '@/lib/period/Period'
+import { MonthNav, PeriodToggle, YearNav } from '@/lib/period/Period'
 import { useModel } from '@/lib/useModel'
 import { DailyBars, Stat, StatsContentRoot, StatsHeaderRoot } from '@/components/view/Stats'
 import { ViewRoot } from '@/components/view/ViewRoot'
@@ -27,11 +27,12 @@ export function Keywords({ app }: { app: ViewContext }) {
   const stats = ctx.stats.value
   if (!stats) return <KeywordsSkeleton />
   const monthly = ctx.period.monthly.value
+  const yearly = ctx.period.yearly.value
 
   return (
     <ViewRoot>
       <StatsHeaderRoot>
-        {monthly ? <MonthNav period={ctx.period} /> : <div />}
+        {monthly ? <MonthNav period={ctx.period} /> : yearly ? <YearNav period={ctx.period} /> : <div />}
         <PeriodToggle period={ctx.period} />
       </StatsHeaderRoot>
       <StatsContentRoot>
@@ -57,7 +58,7 @@ function OverviewCard({ ctx }: { ctx: KeywordsModel }) {
         <Stat label="searches" value={fmtNum(totals.searches)} icon={MagnifyIcon} />
         <Stat label="keywords" value={fmtNum(totals.keywords)} icon={TagIcon} />
       </div>
-      {!ctx.period.monthly.value && (
+      {!ctx.period.monthly.value && totals.lastVisit > 0 && (
         <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
           <span className="text-xs text-muted">Period</span>
           <span className="flex items-center gap-1.5 text-xs text-muted">
@@ -79,6 +80,10 @@ function DailyCard({ ctx }: { ctx: KeywordsModel }) {
     if (ctx.period.monthly.value) {
       const start = `${ctx.period.monthKey.value}-01`
       return dailySeries(stats.byDay, start, dayjs(start).endOf('month').format('YYYY-MM-DD'), { visits: 0 })
+    }
+    if (ctx.period.yearly.value) {
+      const year = ctx.period.yearKey.value
+      return dailySeries(stats.byDay, `${year}-01-01`, `${year}-12-31`, { visits: 0 })
     }
     const { firstVisit, lastVisit } = stats.totals
     if (lastVisit === 0) return []

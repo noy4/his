@@ -2,6 +2,7 @@ import { matchesKind, mergeRepoRoots, parseGithubUrl, type GithubUrlInfo } from 
 import { getGithubRows, getGithubVisitDays } from './githubRows.ts'
 import type { GithubDayItem, GithubDayKind, GithubSearchParams, GithubStats } from './types.ts'
 import type { StatsParams } from '../history/types.ts'
+import type { Period } from '../../db/query/filters.ts'
 import type { EpochMs, HistoryItem } from '../../types.ts'
 import { clampLimit, decodeCursor, paginate } from '../../db/query/paging.ts'
 import type { Page } from '../../db/query/paging.ts'
@@ -14,7 +15,7 @@ const TOP = 5
 const DAY_TOP = 3
 
 /** GitHub totals + top repos/owners/items (month-scoped when given). */
-export async function githubStats(db: KyselyDb, { month }: StatsParams = {}): Promise<GithubStats> {
+export async function githubStats(db: KyselyDb, params: StatsParams = {}): Promise<GithubStats> {
   const repos = new Map<string, { owner: string; repo: string; visits: number }>()
   const owners = new Map<string, { visits: number; repos: Set<string> }>()
   const items = new Map<string, {
@@ -25,7 +26,7 @@ export async function githubStats(db: KyselyDb, { month }: StatsParams = {}): Pr
   let firstVisit = 0
   let lastVisit = 0
 
-  const rows = await getGithubRows(db, month)
+  const rows = await getGithubRows(db, params)
   for (const { item, urlInfo } of rows) {
     visits += item.visitCount
     firstVisit = firstVisit === 0 || item.firstVisit < firstVisit
@@ -90,8 +91,8 @@ export async function githubStats(db: KyselyDb, { month }: StatsParams = {}): Pr
       firstVisit,
       lastVisit,
     },
-    byDay: await githubByDay(db, month),
-    byDayTop: await githubDayTop(db, month),
+    byDay: await githubByDay(db, params),
+    byDayTop: await githubDayTop(db, params),
     kindCounts: githubKindCounts(rows),
     topRepos: topVisited([...repos.values()], (s) => `${s.owner}/${s.repo}`),
     topOwners: topVisited([...owners].map(([owner, ownerStats]) => ({
@@ -104,9 +105,9 @@ export async function githubStats(db: KyselyDb, { month }: StatsParams = {}): Pr
 }
 
 // daily visit counts split by URL kind; 'all' is the day total
-async function githubByDay(db: KyselyDb, month?: string): Promise<GithubStats['byDay']> {
+async function githubByDay(db: KyselyDb, period: Period): Promise<GithubStats['byDay']> {
   const byDay = new Map<string, GithubStats['byDay'][number]>()
-  for (const row of await getGithubVisitDays(db, month)) {
+  for (const row of await getGithubVisitDays(db, period)) {
     const urlInfo = parseGithubUrl(row.url)
     if (urlInfo === null) continue
     const kind = urlInfo.root
@@ -123,9 +124,9 @@ async function githubByDay(db: KyselyDb, month?: string): Promise<GithubStats['b
 }
 
 // per-day top items (most recently visited first) per kind, for chart tooltips
-async function githubDayTop(db: KyselyDb, month?: string): Promise<GithubStats['byDayTop']> {
+async function githubDayTop(db: KyselyDb, period: Period): Promise<GithubStats['byDayTop']> {
   const days = new Map<string, Record<GithubDayKind, Map<string, GithubDayItem>>>()
-  for (const row of await getGithubVisitDays(db, month)) {
+  for (const row of await getGithubVisitDays(db, period)) {
     const urlInfo = parseGithubUrl(row.url)
     if (urlInfo === null) continue
     const classified = classifyDayItem(urlInfo)
@@ -195,7 +196,7 @@ export async function githubSearch(db: KyselyDb, params: GithubSearchParams = {}
   const limit = clampLimit(params.limit)
   const cursor = params.cursor === undefined ? null : decodeCursor(params.cursor)
 
-  const matchingRows = (await getGithubRows(db, params.month))
+  const matchingRows = (await getGithubRows(db, params))
     .filter(({ urlInfo }) => (
       owner === undefined || urlInfo.owner === owner)
       && (repo === undefined || urlInfo.repo === repo)

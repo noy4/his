@@ -39,7 +39,7 @@ export class KeywordsModel {
   async reload(): Promise<void> {
     const id = ++this.#statsReq
     const visits = this.loadVisits()
-    const result = await this.api.stats({ month: this.period.month })
+    const result = await this.api.stats(this.period.scope)
     if (id === this.#statsReq) this.stats.value = result
     await visits
   }
@@ -48,7 +48,7 @@ export class KeywordsModel {
     const id = ++this.#visitsReq
     const cursor = append ? this.nextCursor.value ?? undefined : undefined
     if (append && !cursor) return
-    const page = await this.api.search({ month: this.period.month, cursor, limit: PAGE })
+    const page = await this.api.search({ ...this.period.scope, cursor, limit: PAGE })
     if (id !== this.#visitsReq) return
     this.visits.value = append ? [...this.visits.value, ...page.items] : page.items
     this.nextCursor.value = page.nextCursor

@@ -1,11 +1,11 @@
 import { sql, type Expression, type ExpressionBuilder, type SqlBool } from 'kysely'
 import { parseSearchQuery, SEARCH_HOSTS, type SearchQueryInfo } from './parse.ts'
-import type { HistoryItem } from '../../types.ts'
-import { hiddenExcluded, monthRange, timeWindow } from '../../db/query/filters.ts'
+import type { EpochMs, HistoryItem } from '../../types.ts'
+import { hiddenExcluded, periodRange, timeWindow, type Period } from '../../db/query/filters.ts'
 import type { KyselyDb } from '../../db/db.ts'
 import type { DB } from '../../db/schema.ts'
 
-// supported search-engine rows, parsed to { item, info }. month ('YYYY-MM') narrows counts to that month.
+// supported search-engine rows, parsed to { item, info }. month ('YYYY-MM') or year ('YYYY') narrows counts.
 
 interface KeywordRow {
   id: number
@@ -22,10 +22,11 @@ function searchUrl(eb: ExpressionBuilder<DB, 'urls'>): Expression<SqlBool> {
   return eb.or(SEARCH_HOSTS.map((host) => eb('urls.url', 'like', `%://${host}/%`)))
 }
 
-export async function getKeywordRows(db: KyselyDb, month?: string): Promise<{ item: HistoryItem; info: SearchQueryInfo }[]> {
-  const rows: KeywordRow[] = month === undefined
+export async function getKeywordRows(db: KyselyDb, period: Period = {}): Promise<{ item: HistoryItem; info: SearchQueryInfo }[]> {
+  const range = periodRange(period)
+  const rows: KeywordRow[] = range === undefined
     ? await keywordAllRows(db)
-    : await keywordMonthRows(db, month)
+    : await keywordScopedRows(db, range)
   return rows.flatMap((row) => {
     const info = parseSearchQuery(row.url)
     if (info === null) return []
@@ -52,9 +53,8 @@ function keywordAllRows(db: KyselyDb): Promise<KeywordRow[]> {
     .execute()
 }
 
-// month rows: recount from visits (urls cannot scope to a month)
-function keywordMonthRows(db: KyselyDb, month: string): Promise<KeywordRow[]> {
-  const [start, end] = monthRange(month)
+// scoped rows: recount from visits (urls cannot scope to a month or year)
+function keywordScopedRows(db: KyselyDb, [start, end]: [EpochMs, EpochMs]): Promise<KeywordRow[]> {
   return db
     .selectFrom('urls')
     .crossJoin('visits')
@@ -82,7 +82,7 @@ export interface KeywordDayRow {
   visits: number
 }
 
-export async function getKeywordVisitDays(db: KyselyDb, month?: string): Promise<KeywordDayRow[]> {
+export async function getKeywordVisitDays(db: KyselyDb, period: Period = {}): Promise<KeywordDayRow[]> {
   let builder = db
     .selectFrom('urls')
     .crossJoin('visits')
@@ -94,8 +94,9 @@ export async function getKeywordVisitDays(db: KyselyDb, month?: string): Promise
     .whereRef('visits.url_id', '=', 'urls.id')
     .where(searchUrl)
     .where(hiddenExcluded)
-  if (month !== undefined) {
-    const [start, end] = monthRange(month)
+  const range = periodRange(period)
+  if (range !== undefined) {
+    const [start, end] = range
     builder = builder.where(timeWindow(start, end))
   }
   return builder

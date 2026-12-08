@@ -30,7 +30,7 @@ export function Youtube({ app }: { app: ViewContext }) {
     <ViewRoot>
       <StatsHeaderRoot>
         {monthly ? <MonthNav period={yt.period} /> : yearly ? <YearNav period={yt.period} /> : <div />}
-        <PeriodToggle period={yt.period} modes={['month', 'year', 'all']} />
+        <PeriodToggle period={yt.period} />
       </StatsHeaderRoot>
       <StatsContentRoot>
         <OverviewCard yt={yt} />
