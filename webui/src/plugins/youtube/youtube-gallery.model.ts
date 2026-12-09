@@ -1,12 +1,14 @@
 import { batch, computed, effect, signal, untracked } from '@preact/signals-react'
 import type { HistoryItem, SearchPage } from '@his/core'
 import type { PeriodModel } from '@/lib/period/period.model'
-import { flatWallLayout, type WallLayout } from './thumb-wall-image'
+import { flatWallLayout, wallFormat, type WallLayout } from './thumb-wall-image'
 import { periodGroups, groupedWallLayout, type GalleryPeriod, type GroupedWallLayout } from './wall-groups'
+import { downloadCanvas, wallFileName } from './wall-export'
 import { fillFlatWall, fillGroupedWall } from './wall-tiles'
 
 type GalleryStatus = 'loading' | 'ready' | 'error'
 type GalleryPage = (cursor?: string) => Promise<SearchPage>
+type FillProgress = { drawn: number; running: boolean }
 
 type GallerySheet =
   | { kind: 'flat'; layout: WallLayout }
@@ -28,7 +30,8 @@ export class YoutubeGalleryModel {
     if (items.length === 0) return null
 
     try {
-      if (!this.grouped.value) return { kind: 'flat', layout: flatWallLayout(items.length) }
+      if (!this.grouped.value)
+        return { kind: 'flat', layout: flatWallLayout(items.length) }
       const period = this.#periodSnapshot()
       return { kind: 'grouped', layout: groupedWallLayout(periodGroups(items, period), period) }
     } catch (error) {
@@ -38,6 +41,14 @@ export class YoutubeGalleryModel {
   })
 
   readonly layout = computed(() => this.#sheet.value?.layout ?? null)
+  readonly #progress = signal<FillProgress>({ drawn: 0, running: false })
+  readonly canSave = computed(() => {
+    if (this.status.value !== 'ready' || !this.#sheet.value) return false
+    if (!this.availableOnly.value) return true
+    // The filter trims cells as thumbnails land, so wait for the fill to finish.
+    const { drawn, running } = this.#progress.value
+    return !running && drawn > 0
+  })
   readonly #fetchPage: GalleryPage
   readonly #period: PeriodModel
   readonly #canvas = signal<HTMLCanvasElement | null>(null)
@@ -80,7 +91,7 @@ export class YoutubeGalleryModel {
     ]
     return () => {
       disposers.reverse().forEach((fn) => fn())
-      const dialog = this.#dialog.peek()
+      const dialog = this.#dialog.value
       if (dialog?.open) dialog.close()
       this.close()
     }
@@ -115,14 +126,36 @@ export class YoutubeGalleryModel {
       if (canvas.height !== height) canvas.height = height
 
       const availableOnly = this.availableOnly.value
-      return sheet.kind === 'grouped'
-        ? fillGroupedWall(canvas, sheet.layout, { availableOnly })
-        : fillFlatWall(canvas, this.items.value, sheet.layout, { availableOnly })
+      const controller = new AbortController()
+      const fill = sheet.kind === 'grouped'
+        ? fillGroupedWall(canvas, sheet.layout, { availableOnly, signal: controller.signal })
+        : fillFlatWall(canvas, this.items.value, sheet.layout, { availableOnly, signal: controller.signal })
+      this.#progress.value = { drawn: 0, running: true }
+      fill.then((drawn) => {
+        if (controller.signal.aborted) return
+        this.#progress.value = { drawn, running: false }
+      })
+      return () => controller.abort()
     })
   }
 
+  save = (): void => {
+    if (!this.canSave.value) return
+    const canvas = this.#canvas.value
+    const sheet = this.#sheet.value
+    if (!canvas || !sheet) return
+
+    const format = wallFormat(sheet.layout)
+    const name = wallFileName({
+      period: this.#periodSnapshot(),
+      grouped: sheet.kind === 'grouped',
+      ext: format.ext,
+    })
+    downloadCanvas(canvas, name, format)
+  }
+
   open = (): void => {
-    if (this.isOpen.peek()) return
+    if (this.isOpen.value) return
     this.isOpen.value = true
   }
 
@@ -132,9 +165,9 @@ export class YoutubeGalleryModel {
   }
 
   handleClose = (): void => {
-    const dialog = this.#dialog.peek()
+    const dialog = this.#dialog.value
     if (!dialog || dialog.open) return
-    if (!this.isOpen.peek()) return
+    if (!this.isOpen.value) return
     this.close()
   }
 
@@ -154,6 +187,7 @@ export class YoutubeGalleryModel {
     batch(() => {
       this.status.value = 'loading'
       this.items.value = []
+      this.#progress.value = { drawn: 0, running: false }
     })
 
     try {

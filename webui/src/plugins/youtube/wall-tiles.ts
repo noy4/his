@@ -7,24 +7,25 @@ const MAX_CONCURRENCY = 8
 type FillOptions = {
   /** Pack only the thumbnails that loaded, keeping group labels and counts in place. */
   availableOnly?: boolean
+  /** Aborting stops the workers; the returned promise still resolves with what was drawn. */
+  signal: AbortSignal
 }
 
 export function fillFlatWall(
   canvas: HTMLCanvasElement,
   items: HistoryItem[],
   layout: WallLayout,
-  { availableOnly = false }: FillOptions = {},
-) {
+  { availableOnly = false, signal }: FillOptions,
+): Promise<number> {
   const context = canvas.getContext('2d')
-  if (!context) return
+  if (!context) return Promise.resolve(0)
 
   const ctx = context
-  const controller = new AbortController()
-  const { signal } = controller
+  const { promise: done, resolve } = Promise.withResolvers<number>()
   const { cols, tileW, tileH, gap } = layout
   const variant = tileW >= 240 ? 'mqdefault' : 'default'
   let cursor = 0
-  let filled = 0
+  let drawn = 0
 
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--color-bg-3').trim() || '#333'
@@ -34,11 +35,12 @@ export function fillFlatWall(
   }
   const workers = Math.min(MAX_CONCURRENCY, items.length)
   let active = workers
+  if (workers === 0) resolve(0)
   for (let worker = 0; worker < workers; worker++) {
     fillTiles()
   }
 
-  return () => controller.abort()
+  return done
 
   function tilePosition(index: number) {
     return {
@@ -58,7 +60,8 @@ export function fillFlatWall(
         if (!bitmap) continue
         try {
           if (signal.aborted) return
-          const slot = availableOnly ? filled++ : index
+          const slot = availableOnly ? drawn : index
+          drawn += 1
           const { x, y } = tilePosition(slot)
           drawCover(ctx, bitmap, x, y, tileW, tileH)
         } finally {
@@ -67,14 +70,17 @@ export function fillFlatWall(
       }
     } finally {
       active -= 1
-      if (active === 0) trimTail()
+      if (active === 0) {
+        trimTail()
+        resolve(drawn)
+      }
     }
   }
 
   // The filter shows no cells for videos without a thumbnail, tail included.
   function trimTail() {
     if (!availableOnly || signal.aborted) return
-    for (let index = filled; index < items.length; index++) {
+    for (let index = drawn; index < items.length; index++) {
       const { x, y } = tilePosition(index)
       ctx.clearRect(x, y, tileW, tileH)
     }
@@ -88,14 +94,13 @@ export function fillFlatWall(
 export function fillGroupedWall(
   canvas: HTMLCanvasElement,
   layout: GroupedWallLayout,
-  { availableOnly = false }: FillOptions = {},
-) {
+  { availableOnly = false, signal }: FillOptions,
+): Promise<number> {
   const context = canvas.getContext('2d')
-  if (!context) return
+  if (!context) return Promise.resolve(0)
 
   const ctx = context
-  const controller = new AbortController()
-  const { signal } = controller
+  const { promise: done, resolve } = Promise.withResolvers<number>()
   const { tileW, tileH, gap, labelH, labelSize, innerCols, innerRows, blocks } = layout
   const variant = tileW >= 240 ? 'mqdefault' : 'default'
   const style = getComputedStyle(canvas)
@@ -129,14 +134,18 @@ export function fillGroupedWall(
 
   const filled = new Map<GroupedWallBlock, number>()
   let cursor = 0
+  let drawn = 0
   const workers = Math.min(MAX_CONCURRENCY, tiles.length)
   let active = workers
-  if (workers === 0) trimEmpty()
+  if (workers === 0) {
+    trimEmpty()
+    resolve(0)
+  }
   for (let worker = 0; worker < workers; worker++) {
     fillTiles()
   }
 
-  return () => controller.abort()
+  return done
 
   function tilePosition(block: GroupedWallBlock, index: number) {
     return {
@@ -155,6 +164,7 @@ export function fillGroupedWall(
           if (signal.aborted) return
           const slot = availableOnly ? filled.get(block) ?? 0 : index
           if (availableOnly) filled.set(block, slot + 1)
+          drawn += 1
           const { x, y } = tilePosition(block, slot)
           drawCover(ctx, bitmap, x, y, tileW, tileH)
         } finally {
@@ -163,7 +173,10 @@ export function fillGroupedWall(
       }
     } finally {
       active -= 1
-      if (active === 0) trimEmpty()
+      if (active === 0) {
+        trimEmpty()
+        resolve(drawn)
+      }
     }
   }
 

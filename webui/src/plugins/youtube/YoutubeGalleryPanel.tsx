@@ -4,6 +4,7 @@ import { ToggleButton } from '@/components/ui/toggle-button'
 import { fmtNum } from '@/lib/format'
 import CalendarIcon from '~icons/mdi/calendar-month-outline'
 import CloseIcon from '~icons/mdi/close'
+import DownloadIcon from '~icons/mdi/download-outline'
 import ImageCheckIcon from '~icons/mdi/image-check'
 import ImagesIcon from '~icons/mdi/image-multiple-outline'
 import type { YoutubeGalleryModel } from './youtube-gallery.model'
@@ -25,6 +26,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
           <GalleryActions>
             <GalleryAvailableToggle pressed={gallery.availableOnly.value} onClick={gallery.toggleAvailable} />
             <GalleryGroupToggle pressed={gallery.grouped.value} onClick={gallery.toggleGrouped} />
+            <GallerySave disabled={!gallery.canSave.value} onClick={gallery.save} />
             <GalleryClose onClick={gallery.close} />
           </GalleryActions>
         </GalleryHeader>
@@ -115,6 +117,20 @@ function GalleryGroupToggle(props: ComponentProps<typeof ToggleButton>) {
     <ToggleButton title="Group thumbnails" aria-label="Group thumbnails" {...props}>
       <CalendarIcon className="size-3.5" />
     </ToggleButton>
+  )
+}
+
+function GallerySave(props: ComponentProps<'button'>) {
+  return (
+    <button
+      type="button"
+      title="Save gallery"
+      aria-label="Save gallery"
+      className={buttonSmIconGhost}
+      {...props}
+    >
+      <DownloadIcon className="size-3.5" />
+    </button>
   )
 }
 

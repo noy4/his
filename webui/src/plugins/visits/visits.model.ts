@@ -49,22 +49,22 @@ export class VisitsModel {
   }
 
   async loadMore(): Promise<void> {
-    if (this.loading.peek() || this.done.peek()) return
+    if (this.loading.value || this.done.value) return
     const requestId = this.#requestId
     this.loading.value = true
     try {
       const params: SearchParams = {
-        query: this.filters.query.peek() || undefined,
-        from: this.filters.from.peek() ?? undefined,
-        to: this.filters.to.peek() ?? undefined,
-        cursor: this.cursor.peek() ?? undefined,
+        query: this.filters.query.value || undefined,
+        from: this.filters.from.value ?? undefined,
+        to: this.filters.to.value ?? undefined,
+        cursor: this.cursor.value ?? undefined,
         limit: PAGE_SIZE,
       }
       const page = await this.#rpc('history.searchVisits', params)
       if (requestId !== this.#requestId) return
       batch(() => {
-        const known = new Set(this.items.peek().map((visit) => visit.id))
-        this.items.value = [...this.items.peek(), ...page.items.filter((visit) => !known.has(visit.id))]
+        const known = new Set(this.items.value.map((visit) => visit.id))
+        this.items.value = [...this.items.value, ...page.items.filter((visit) => !known.has(visit.id))]
         this.cursor.value = page.nextCursor
         this.done.value = page.nextCursor === null
       })
