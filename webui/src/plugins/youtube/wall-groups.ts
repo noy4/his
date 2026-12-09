@@ -17,7 +17,16 @@ export type GalleryGroup = {
   items: HistoryItem[]
 }
 
-export type GroupedWallBlock = GalleryGroup & { x: number; y: number }
+export type GroupedWallBlock = GalleryGroup & {
+  x: number
+  y: number
+}
+
+export type WeekdayHeader = {
+  label: string
+  x: number
+  width: number
+}
 
 export type GroupedWallLayout = {
   tileW: number
@@ -31,6 +40,9 @@ export type GroupedWallLayout = {
   blockH: number
   outerCols: number
   outerRows: number
+  headerH: number
+  weekdaySize: number
+  weekdays: WeekdayHeader[] | null
   width: number
   height: number
   blocks: GroupedWallBlock[]
@@ -39,9 +51,11 @@ export type GroupedWallLayout = {
 const MONTH_FORMAT = 'YYYY-MM'
 const YEAR_FORMAT = 'YYYY'
 const WEEK_COLUMNS = 7
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const YEAR_COLUMNS = 4
-const LABEL_MIN_SIZE = 11
-const LABEL_MAX_SIZE = 24
+const LABEL_MIN_SIZE = 12
+const LABEL_MAX_SIZE = 48
+const LABEL_WIDTH_DIVISOR = 5
 const OUTER_GAP_FACTOR = 3
 
 /** Calendar-sized groups for the selected period, oldest first. */
@@ -107,8 +121,10 @@ export function groupedWallLayout(groups: GalleryGroup[], period: GalleryPeriod)
   for (const tileW of TILE_TIERS) {
     const tileH = tileHeight(tileW)
     const gap = Math.max(4, Math.round(tileW / 40))
-    const labelSize = Math.min(LABEL_MAX_SIZE, Math.max(LABEL_MIN_SIZE, Math.round(tileW / 8)))
+    const labelSize = Math.min(LABEL_MAX_SIZE, Math.max(LABEL_MIN_SIZE, Math.round(tileW / LABEL_WIDTH_DIVISOR)))
+    const weekdaySize = labelSize
     const labelH = labelSize + gap
+    const headerH = period.mode === 'month' ? weekdaySize + gap * 4 : 0
     const blockW = innerCols * tileW + (innerCols - 1) * gap
     const blockH = labelH + innerRows * tileH + (innerRows - 1) * gap
     const outerGap = gap * OUTER_GAP_FACTOR
@@ -117,7 +133,7 @@ export function groupedWallLayout(groups: GalleryGroup[], period: GalleryPeriod)
     for (const outerCols of columns) {
       const outerRows = Math.ceil(cells / outerCols)
       const width = outerCols * blockW + (outerCols - 1) * outerGap
-      const height = outerRows * blockH + (outerRows - 1) * outerGap
+      const height = headerH + outerRows * blockH + (outerRows - 1) * outerGap
       if (!fitsSheet(width, height)) continue
 
       return {
@@ -132,6 +148,15 @@ export function groupedWallLayout(groups: GalleryGroup[], period: GalleryPeriod)
         blockH,
         outerCols,
         outerRows,
+        headerH,
+        weekdaySize,
+        weekdays: period.mode === 'month'
+          ? WEEKDAYS.map((label, index) => ({
+              label,
+              x: index * (blockW + outerGap),
+              width: blockW,
+            }))
+          : null,
         width,
         height,
         blocks: groups.map((group, index) => {
@@ -139,7 +164,7 @@ export function groupedWallLayout(groups: GalleryGroup[], period: GalleryPeriod)
           return {
             ...group,
             x: (cell % outerCols) * (blockW + outerGap),
-            y: Math.floor(cell / outerCols) * (blockH + outerGap),
+            y: headerH + Math.floor(cell / outerCols) * (blockH + outerGap),
           }
         }),
       }

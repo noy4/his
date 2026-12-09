@@ -173,8 +173,9 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
       <li><iconify-icon icon="mdi:sort-calendar-ascending"></iconify-icon><strong>Order:</strong> oldest group first, so the sheet reads like a calendar. The ungrouped sheet stays newest first.</li>
       <li><iconify-icon icon="mdi:ruler-square"></iconify-icon><strong>Cell size:</strong> every cell is sized by the busiest group, so tile size is shared. A quiet month leaves empty cells instead of bigger tiles.</li>
       <li><iconify-icon icon="mdi:shape-rectangle-plus-outline"></iconify-icon><strong>Year sections:</strong> All time packs the thumbnails for each year into a single block and shows the year and video count above it. Every block uses the same tile size.</li>
-      <li><iconify-icon icon="mdi:label-outline"></iconify-icon><strong>Label:</strong> group name and count in the top-left of each cell. Counts appear in parentheses, as in <code>12 (8)</code>, <code>Nov (8)</code>, and <code>2026 (713)</code>.</li>
-      <li><iconify-icon icon="mdi:calendar-blank-outline"></iconify-icon><strong>Empty groups</strong> keep their calendar positions with a count of zero. Month view spans Sunday through Saturday, with blank positions before the first day and after the last. It includes February 29 in leap years. Year view includes January through December.</li>
+      <li><iconify-icon icon="mdi:label-outline"></iconify-icon><strong>Label:</strong> group name and count in the top-left of each cell. Counts appear in parentheses, as in <code>12 (8)</code>, <code>Nov (8)</code>, and <code>2026 (713)</code>. A group with no videos shows only its name, never <code>(0)</code>.</li>
+      <li><iconify-icon icon="mdi:calendar-week"></iconify-icon><strong>Weekday header:</strong> Sun through Sat above the month calendar.</li>
+      <li><iconify-icon icon="mdi:calendar-blank-outline"></iconify-icon><strong>Empty groups</strong> keep their calendar positions without a count. Month view spans Sunday through Saturday, with blank positions before the first day and after the last. It includes February 29 in leap years. Year view includes January through December.</li>
       <li><iconify-icon icon="mdi:content-save-outline"></iconify-icon><strong>Export</strong> names the file <code>-grouped</code>, e.g. <code>his-youtube-2026-grouped.jpg</code>.</li>
     </ul>
 

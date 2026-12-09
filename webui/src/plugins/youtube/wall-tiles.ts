@@ -101,7 +101,7 @@ export function fillGroupedWall(
 
   const ctx = context
   const { promise: done, resolve } = Promise.withResolvers<number>()
-  const { tileW, tileH, gap, labelH, labelSize, innerCols, innerRows, blocks } = layout
+  const { tileW, tileH, gap, labelH, labelSize, weekdaySize, weekdays, innerCols, innerRows, blocks } = layout
   const variant = tileW >= 240 ? 'mqdefault' : 'default'
   const style = getComputedStyle(canvas)
   const background = style.getPropertyValue('--color-bg-3').trim() || '#333'
@@ -109,11 +109,24 @@ export function fillGroupedWall(
 
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   ctx.textBaseline = 'top'
-  ctx.font = `${labelSize}px ui-sans-serif, system-ui, sans-serif`
 
+  if (weekdays) {
+    ctx.font = `${weekdaySize}px ui-sans-serif, system-ui, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.fillStyle = muted
+    for (const day of weekdays)
+      ctx.fillText(day.label, day.x + day.width / 2, 0)
+    ctx.textAlign = 'start'
+  }
+
+  ctx.font = `${labelSize}px ui-sans-serif, system-ui, sans-serif`
   ctx.fillStyle = muted
   for (const block of blocks)
-    ctx.fillText(`${block.label} (${block.items.length})`, block.x, block.y)
+    ctx.fillText(
+      block.items.length > 0 ? `${block.label} (${block.items.length})` : block.label,
+      block.x,
+      block.y,
+    )
 
   ctx.fillStyle = background
   for (const block of blocks) {

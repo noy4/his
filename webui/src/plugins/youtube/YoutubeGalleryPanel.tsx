@@ -21,7 +21,14 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
         <GalleryHeader>
           <GalleryHeading>
             <GalleryTitle id={titleId}>Watched videos</GalleryTitle>
-            {status === 'ready' && <GalleryCount>{fmtNum(items.length)} videos</GalleryCount>}
+            <GallerySeparator />
+            <GalleryPeriod>{gallery.periodLabel.value}</GalleryPeriod>
+            {status === 'ready' && (
+              <>
+                <GallerySeparator />
+                <GalleryCount>{fmtNum(items.length)} videos</GalleryCount>
+              </>
+            )}
           </GalleryHeading>
           <GalleryActions>
             <GalleryAvailableToggle pressed={gallery.availableOnly.value} onClick={gallery.toggleAvailable} />
@@ -94,6 +101,14 @@ function GalleryHeading(props: ComponentProps<'div'>) {
 
 function GalleryTitle(props: ComponentProps<'h2'>) {
   return <h2 className="text-xs font-semibold tracking-wide text-muted" {...props} />
+}
+
+function GallerySeparator() {
+  return <span aria-hidden="true" className="text-xs text-muted">·</span>
+}
+
+function GalleryPeriod(props: ComponentProps<'span'>) {
+  return <span className="text-xs text-muted" {...props} />
 }
 
 function GalleryCount(props: ComponentProps<'span'>) {

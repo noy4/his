@@ -1,4 +1,5 @@
 import { batch, computed, effect, signal, untracked } from '@preact/signals-react'
+import dayjs from 'dayjs'
 import type { HistoryItem, SearchPage } from '@his/core'
 import type { PeriodModel } from '@/lib/period/period.model'
 import { flatWallLayout, wallFormat, type WallLayout } from './thumb-wall-image'
@@ -41,6 +42,12 @@ export class YoutubeGalleryModel {
   })
 
   readonly layout = computed(() => this.#sheet.value?.layout ?? null)
+  readonly periodLabel = computed(() => {
+    const mode = this.#period.mode.value
+    if (mode === 'month') return dayjs(this.#period.monthKey.value).format('MMM YYYY')
+    if (mode === 'year') return this.#period.yearKey.value
+    return 'All time'
+  })
   readonly #progress = signal<FillProgress>({ drawn: 0, running: false })
   readonly canSave = computed(() => {
     if (this.status.value !== 'ready' || !this.#sheet.value) return false

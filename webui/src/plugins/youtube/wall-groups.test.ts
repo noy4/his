@@ -86,10 +86,18 @@ describe('groupedWallLayout', () => {
     expect(layout.outerCols).toBe(7)
     // 2026-12-01 is a Tuesday, so two blank cells precede day 1.
     expect(layout.blocks[0].x).toBe(2 * (layout.blockW + layout.gap * 3))
-    expect(layout.blocks[0].y).toBe(0)
+    expect(layout.blocks[0].y).toBe(layout.headerH)
     expect(layout.outerRows).toBe(5)
     expect(layout.width).toBeLessThanOrEqual(SIDE_LIMIT)
     expect(layout.width * layout.height).toBeLessThanOrEqual(AREA_LIMIT)
+  })
+
+  it('adds a Sunday-first weekday header', () => {
+    const groups = periodGroups([], monthPeriod('2026-12'))
+    const layout = groupedWallLayout(groups, monthPeriod('2026-12'))
+
+    expect(layout.weekdays?.map((day) => day.label))
+      .toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
   })
 
   it('lays a year on a four by three grid', () => {
@@ -98,6 +106,7 @@ describe('groupedWallLayout', () => {
 
     expect(layout.outerCols).toBe(4)
     expect(layout.outerRows).toBe(3)
+    expect(layout.weekdays).toBeNull()
     expect(layout.blocks[4].x).toBe(0)
     expect(layout.blocks[4].y).toBe(layout.blockH + layout.gap * 3)
   })
