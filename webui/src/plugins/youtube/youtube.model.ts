@@ -3,16 +3,24 @@ import type { StatsParams, YoutubeStats, YoutubeVisitKind } from '@his/core'
 import type { RpcCall } from '@/lib/rpc-call'
 import { INSIGHTS_PAGE_SIZE, InsightsModel } from '@/lib/insights/insights.model'
 import { youtubeApi } from './api'
+import { YoutubeGalleryModel } from './youtube-gallery.model'
+
+const GALLERY_PAGE_SIZE = 200
 
 export class YoutubeModel extends InsightsModel<YoutubeStats> {
   readonly #api: ReturnType<typeof youtubeApi>
   readonly kind = signal<YoutubeVisitKind>('video')
   readonly view = signal('card')
   readonly grouped = signal(true)
+  readonly gallery: YoutubeGalleryModel
 
   constructor(rpc: RpcCall) {
     super()
     this.#api = youtubeApi(rpc)
+    this.gallery = new YoutubeGalleryModel({
+      fetchPage: (cursor) =>
+        this.#api.search({ ...this.period.scope, kind: 'video', cursor, limit: GALLERY_PAGE_SIZE }),
+    })
   }
 
   setKind(next: YoutubeVisitKind): void {
@@ -27,6 +35,16 @@ export class YoutubeModel extends InsightsModel<YoutubeStats> {
 
   setGrouped(next: boolean): void {
     this.grouped.value = next
+  }
+
+  override subscribe(): () => void {
+    const disposers = [
+      super.subscribe(),
+      this.gallery.subscribe(),
+    ]
+    return () => {
+      disposers.reverse().forEach((fn) => fn())
+    }
   }
 
   protected fetchStats(scope: StatsParams): Promise<YoutubeStats> {

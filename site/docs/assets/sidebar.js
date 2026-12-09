@@ -12,6 +12,7 @@
       text: "Specs",
       items: [
         { text: "Spec", link: "SPEC.html", icon: "mdi:file-document-edit-outline" },
+        { text: "Gallery", link: "GALLERY.html", icon: "mdi:image-multiple-outline" },
         { text: "Database", link: "db.html", icon: "mdi:database-outline" },
         { text: "RPC", link: "rpc.html", icon: "mdi:swap-horizontal" },
         { text: "Settings", link: "settings.html", icon: "mdi:cog-outline" },
