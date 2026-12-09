@@ -17,7 +17,7 @@ export type WallFormat = {
 
 const PNG_AREA_LIMIT = 2_000_000
 
-export function wallLayout(count: number): WallLayout {
+export function flatWallLayout(count: number): WallLayout {
   if (count === 0) return { cols: 0, rows: 0, tileW: 0, tileH: 0, gap: 0, width: 0, height: 0 }
 
   for (const tileW of TILE_TIERS) {

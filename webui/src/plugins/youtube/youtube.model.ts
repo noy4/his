@@ -20,6 +20,7 @@ export class YoutubeModel extends InsightsModel<YoutubeStats> {
     this.gallery = new YoutubeGalleryModel({
       fetchPage: (cursor) =>
         this.#api.search({ ...this.period.scope, kind: 'video', cursor, limit: GALLERY_PAGE_SIZE }),
+      period: this.period,
     })
   }
 

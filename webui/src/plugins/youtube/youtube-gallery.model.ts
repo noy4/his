@@ -1,37 +1,59 @@
 import { batch, computed, effect, signal, untracked } from '@preact/signals-react'
 import type { HistoryItem, SearchPage } from '@his/core'
-import { wallLayout } from './thumb-wall-image'
-import { fillGalleryCanvas } from './wall-tiles'
+import type { PeriodModel } from '@/lib/period/period.model'
+import { flatWallLayout, type WallLayout } from './thumb-wall-image'
+import { periodGroups, groupedWallLayout, type GalleryPeriod, type GroupedWallLayout } from './wall-groups'
+import { fillFlatWall, fillGroupedWall } from './wall-tiles'
 
 type GalleryStatus = 'loading' | 'ready' | 'error'
 type GalleryPage = (cursor?: string) => Promise<SearchPage>
 
+type GallerySheet =
+  | { kind: 'flat'; layout: WallLayout }
+  | { kind: 'grouped'; layout: GroupedWallLayout }
+
 interface YoutubeGalleryOptions {
   fetchPage: GalleryPage
+  period: PeriodModel
 }
 
 export class YoutubeGalleryModel {
   readonly isOpen = signal(false)
+  readonly grouped = signal(false)
   readonly status = signal<GalleryStatus | null>(null)
   readonly items = signal<HistoryItem[]>([])
-  readonly layout = computed(() => {
-    const count = this.items.value.length
-    if (count === 0) return null
+  readonly #sheet = computed<GallerySheet | null>(() => {
+    const items = this.items.value
+    if (items.length === 0) return null
 
     try {
-      return wallLayout(count)
+      if (!this.grouped.value) return { kind: 'flat', layout: flatWallLayout(items.length) }
+      const period = this.#periodSnapshot()
+      return { kind: 'grouped', layout: groupedWallLayout(periodGroups(items, period), period) }
     } catch (error) {
       if (!(error instanceof RangeError)) throw error
       return null
     }
   })
+
+  readonly layout = computed(() => this.#sheet.value?.layout ?? null)
   readonly #fetchPage: GalleryPage
+  readonly #period: PeriodModel
   readonly #canvas = signal<HTMLCanvasElement | null>(null)
   readonly #dialog = signal<HTMLDialogElement | null>(null)
   #request: AbortController | null = null
 
-  constructor({ fetchPage }: YoutubeGalleryOptions) {
+  constructor({ fetchPage, period }: YoutubeGalleryOptions) {
     this.#fetchPage = fetchPage
+    this.#period = period
+  }
+
+  #periodSnapshot(): GalleryPeriod {
+    return {
+      mode: this.#period.mode.value,
+      month: this.#period.monthKey.value,
+      year: this.#period.yearKey.value,
+    }
   }
 
   attach = (dialog: HTMLDialogElement | null): void => {
@@ -40,6 +62,10 @@ export class YoutubeGalleryModel {
 
   attachCanvas = (canvas: HTMLCanvasElement | null): void => {
     this.#canvas.value = canvas
+  }
+
+  toggleGrouped = (): void => {
+    this.grouped.value = !this.grouped.value
   }
 
   subscribe(): () => void {
@@ -76,13 +102,15 @@ export class YoutubeGalleryModel {
       const canvas = this.#canvas.value
       if (!canvas) return
 
-      const layout = this.layout.value
-      const items = this.items.value
-      if (!layout) return
+      const sheet = this.#sheet.value
+      if (!sheet) return
 
-      if (canvas.width !== layout.width) canvas.width = layout.width
-      if (canvas.height !== layout.height) canvas.height = layout.height
-      return fillGalleryCanvas(canvas, items, layout)
+      const { width, height } = sheet.layout
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
+      return sheet.kind === 'grouped'
+        ? fillGroupedWall(canvas, sheet.layout)
+        : fillFlatWall(canvas, this.items.value, sheet.layout)
     })
   }
 

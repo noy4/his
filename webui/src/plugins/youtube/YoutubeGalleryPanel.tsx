@@ -1,6 +1,8 @@
 import { useId, type ComponentProps, type MouseEvent } from 'react'
 import { buttonSmIconGhost } from '@/components/ui/button'
+import { ToggleButton } from '@/components/ui/toggle-button'
 import { fmtNum } from '@/lib/format'
+import CalendarIcon from '~icons/mdi/calendar-month-outline'
 import CloseIcon from '~icons/mdi/close'
 import ImagesIcon from '~icons/mdi/image-multiple-outline'
 import type { YoutubeGalleryModel } from './youtube-gallery.model'
@@ -17,9 +19,12 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
         <GalleryHeader>
           <GalleryHeading>
             <GalleryTitle id={titleId}>Watched videos</GalleryTitle>
-            {status === 'ready' && <GalleryDescription>{fmtNum(items.length)} videos</GalleryDescription>}
+            {status === 'ready' && <GalleryCount>{fmtNum(items.length)} videos</GalleryCount>}
           </GalleryHeading>
-          <GalleryClose onClick={gallery.close} />
+          <GalleryActions>
+            <GalleryGroupToggle pressed={gallery.grouped.value} onClick={gallery.toggleGrouped} />
+            <GalleryClose onClick={gallery.close} />
+          </GalleryActions>
         </GalleryHeader>
         <GalleryViewport>
           {status === 'loading' && <GalleryMessage>Loading videos…</GalleryMessage>}
@@ -35,7 +40,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
 
 // --- components ---
 
-export function YoutubeGalleryTrigger({ onClick }: Pick<ComponentProps<'button'>, 'onClick'>) {
+export function YoutubeGalleryTrigger(props: ComponentProps<'button'>) {
   return (
     <button
       type="button"
@@ -43,7 +48,7 @@ export function YoutubeGalleryTrigger({ onClick }: Pick<ComponentProps<'button'>
       aria-label="Open gallery panel"
       aria-haspopup="dialog"
       className={buttonSmIconGhost}
-      onClick={onClick}
+      {...props}
     >
       <ImagesIcon className="size-3.5" />
     </button>
@@ -64,47 +69,59 @@ function GalleryDialog(props: ComponentProps<'dialog'>) {
 
   return (
     <dialog
-      {...props}
       className="fixed inset-0 m-auto h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-h-none max-w-none overflow-hidden rounded-lg border bg-bg-2 text-text shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm motion-safe:transition-opacity motion-safe:duration-100 motion-safe:ease-out motion-safe:starting:open:opacity-0 sm:h-[calc(100%-2rem)] sm:w-[calc(100%-2rem)]"
+      {...props}
       onClick={handleClick}
     />
   )
 }
 
 function GalleryContent(props: ComponentProps<'div'>) {
-  return <div {...props} className="flex h-full flex-col" />
+  return <div className="flex h-full flex-col" {...props} />
 }
 
 function GalleryHeader(props: ComponentProps<'header'>) {
-  return <header {...props} className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1" />
+  return <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1" {...props} />
 }
 
 function GalleryHeading(props: ComponentProps<'div'>) {
-  return <div {...props} className="flex items-baseline gap-2" />
+  return <div className="flex items-baseline gap-2" {...props} />
 }
 
 function GalleryTitle(props: ComponentProps<'h2'>) {
-  return <h2 {...props} className="text-xs font-semibold tracking-wide text-muted" />
+  return <h2 className="text-xs font-semibold tracking-wide text-muted" {...props} />
 }
 
-function GalleryDescription(props: ComponentProps<'span'>) {
-  return <span {...props} className="text-xs text-muted" />
+function GalleryCount(props: ComponentProps<'span'>) {
+  return <span className="text-xs text-muted" {...props} />
 }
 
-function GalleryClose({ onClick }: Pick<ComponentProps<'button'>, 'onClick'>) {
+function GalleryActions(props: ComponentProps<'div'>) {
+  return <div className="flex items-center gap-1" {...props} />
+}
+
+function GalleryGroupToggle(props: ComponentProps<typeof ToggleButton>) {
   return (
-    <button type="button" aria-label="Close gallery panel" className={buttonSmIconGhost} onClick={onClick}>
+    <ToggleButton title="Group thumbnails" aria-label="Group thumbnails" {...props}>
+      <CalendarIcon className="size-3.5" />
+    </ToggleButton>
+  )
+}
+
+function GalleryClose(props: ComponentProps<'button'>) {
+  return (
+    <button type="button" aria-label="Close gallery panel" className={buttonSmIconGhost} {...props}>
       <CloseIcon className="size-4.5" />
     </button>
   )
 }
 
 function GalleryViewport(props: ComponentProps<'div'>) {
-  return <div {...props} className="flex min-h-0 flex-1 items-center justify-center p-2 @container-size sm:p-3" />
+  return <div className="flex min-h-0 flex-1 items-center justify-center p-2 @container-size sm:p-3" {...props} />
 }
 
-function GalleryMessage({ children }: Pick<ComponentProps<'p'>, 'children'>) {
-  return <p role="status" className="text-sm text-muted">{children}</p>
+function GalleryMessage(props: ComponentProps<'p'>) {
+  return <p role="status" className="text-sm text-muted" {...props} />
 }
 
 function GalleryGrid({ gallery }: { gallery: YoutubeGalleryModel }) {
