@@ -20,6 +20,7 @@ interface YoutubeGalleryOptions {
 export class YoutubeGalleryModel {
   readonly isOpen = signal(false)
   readonly grouped = signal(false)
+  readonly availableOnly = signal(true)
   readonly status = signal<GalleryStatus | null>(null)
   readonly items = signal<HistoryItem[]>([])
   readonly #sheet = computed<GallerySheet | null>(() => {
@@ -68,6 +69,10 @@ export class YoutubeGalleryModel {
     this.grouped.value = !this.grouped.value
   }
 
+  toggleAvailable = (): void => {
+    this.availableOnly.value = !this.availableOnly.value
+  }
+
   subscribe(): () => void {
     const disposers = [
       this.#syncDialog(),
@@ -108,9 +113,11 @@ export class YoutubeGalleryModel {
       const { width, height } = sheet.layout
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
+
+      const availableOnly = this.availableOnly.value
       return sheet.kind === 'grouped'
-        ? fillGroupedWall(canvas, sheet.layout)
-        : fillFlatWall(canvas, this.items.value, sheet.layout)
+        ? fillGroupedWall(canvas, sheet.layout, { availableOnly })
+        : fillFlatWall(canvas, this.items.value, sheet.layout, { availableOnly })
     })
   }
 

@@ -4,6 +4,7 @@ import { ToggleButton } from '@/components/ui/toggle-button'
 import { fmtNum } from '@/lib/format'
 import CalendarIcon from '~icons/mdi/calendar-month-outline'
 import CloseIcon from '~icons/mdi/close'
+import ImageCheckIcon from '~icons/mdi/image-check'
 import ImagesIcon from '~icons/mdi/image-multiple-outline'
 import type { YoutubeGalleryModel } from './youtube-gallery.model'
 
@@ -22,6 +23,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
             {status === 'ready' && <GalleryCount>{fmtNum(items.length)} videos</GalleryCount>}
           </GalleryHeading>
           <GalleryActions>
+            <GalleryAvailableToggle pressed={gallery.availableOnly.value} onClick={gallery.toggleAvailable} />
             <GalleryGroupToggle pressed={gallery.grouped.value} onClick={gallery.toggleGrouped} />
             <GalleryClose onClick={gallery.close} />
           </GalleryActions>
@@ -98,6 +100,14 @@ function GalleryCount(props: ComponentProps<'span'>) {
 
 function GalleryActions(props: ComponentProps<'div'>) {
   return <div className="flex items-center gap-1" {...props} />
+}
+
+function GalleryAvailableToggle(props: ComponentProps<typeof ToggleButton>) {
+  return (
+    <ToggleButton title="Available thumbnails" aria-label="Available thumbnails" {...props}>
+      <ImageCheckIcon className="size-3.5" />
+    </ToggleButton>
+  )
 }
 
 function GalleryGroupToggle(props: ComponentProps<typeof ToggleButton>) {

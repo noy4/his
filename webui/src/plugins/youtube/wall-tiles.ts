@@ -4,7 +4,17 @@ import type { WallLayout } from './thumb-wall-image'
 
 const MAX_CONCURRENCY = 8
 
-export function fillFlatWall(canvas: HTMLCanvasElement, items: HistoryItem[], layout: WallLayout) {
+type FillOptions = {
+  /** Pack only the thumbnails that loaded, keeping group labels and counts in place. */
+  availableOnly?: boolean
+}
+
+export function fillFlatWall(
+  canvas: HTMLCanvasElement,
+  items: HistoryItem[],
+  layout: WallLayout,
+  { availableOnly = false }: FillOptions = {},
+) {
   const context = canvas.getContext('2d')
   if (!context) return
 
@@ -14,6 +24,7 @@ export function fillFlatWall(canvas: HTMLCanvasElement, items: HistoryItem[], la
   const { cols, tileW, tileH, gap } = layout
   const variant = tileW >= 240 ? 'mqdefault' : 'default'
   let cursor = 0
+  let filled = 0
 
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--color-bg-3').trim() || '#333'
@@ -21,7 +32,9 @@ export function fillFlatWall(canvas: HTMLCanvasElement, items: HistoryItem[], la
     const { x, y } = tilePosition(index)
     ctx.fillRect(x, y, tileW, tileH)
   }
-  for (let worker = 0; worker < Math.min(MAX_CONCURRENCY, items.length); worker++) {
+  const workers = Math.min(MAX_CONCURRENCY, items.length)
+  let active = workers
+  for (let worker = 0; worker < workers; worker++) {
     fillTiles()
   }
 
@@ -35,20 +48,35 @@ export function fillFlatWall(canvas: HTMLCanvasElement, items: HistoryItem[], la
   }
 
   async function fillTiles() {
-    while (!signal.aborted && cursor < items.length) {
-      const index = cursor++
-      const id = parseYoutubeUrl(items[index].url)?.id
-      if (!id) continue
+    try {
+      while (!signal.aborted && cursor < items.length) {
+        const index = cursor++
+        const id = parseYoutubeUrl(items[index].url)?.id
+        if (!id) continue
 
-      const bitmap = await loadThumbnail(id, variant, signal)
-      if (!bitmap) continue
-      try {
-        if (signal.aborted) return
-        const { x, y } = tilePosition(index)
-        drawCover(ctx, bitmap, x, y, tileW, tileH)
-      } finally {
-        bitmap.close()
+        const bitmap = await loadThumbnail(id, variant, signal)
+        if (!bitmap) continue
+        try {
+          if (signal.aborted) return
+          const slot = availableOnly ? filled++ : index
+          const { x, y } = tilePosition(slot)
+          drawCover(ctx, bitmap, x, y, tileW, tileH)
+        } finally {
+          bitmap.close()
+        }
       }
+    } finally {
+      active -= 1
+      if (active === 0) trimTail()
+    }
+  }
+
+  // The filter shows no cells for videos without a thumbnail, tail included.
+  function trimTail() {
+    if (!availableOnly || signal.aborted) return
+    for (let index = filled; index < items.length; index++) {
+      const { x, y } = tilePosition(index)
+      ctx.clearRect(x, y, tileW, tileH)
     }
   }
 }
@@ -57,7 +85,11 @@ export function fillFlatWall(canvas: HTMLCanvasElement, items: HistoryItem[], la
  * One sheet split into calendar blocks: a label and a shared-size tile grid per group.
  * Every slot is painted as a placeholder, so quiet groups keep empty cells.
  */
-export function fillGroupedWall(canvas: HTMLCanvasElement, layout: GroupedWallLayout) {
+export function fillGroupedWall(
+  canvas: HTMLCanvasElement,
+  layout: GroupedWallLayout,
+  { availableOnly = false }: FillOptions = {},
+) {
   const context = canvas.getContext('2d')
   if (!context) return
 
@@ -86,18 +118,21 @@ export function fillGroupedWall(canvas: HTMLCanvasElement, layout: GroupedWallLa
     }
   }
 
-  const tiles: { x: number; y: number; id: string }[] = []
+  const tiles: { block: GroupedWallBlock; index: number; id: string }[] = []
   for (const block of blocks) {
     block.items.forEach((item, index) => {
       const id = parseYoutubeUrl(item.url)?.id
       if (!id) return
-      const { x, y } = tilePosition(block, index)
-      tiles.push({ x, y, id })
+      tiles.push({ block, index, id })
     })
   }
 
+  const filled = new Map<GroupedWallBlock, number>()
   let cursor = 0
-  for (let worker = 0; worker < Math.min(MAX_CONCURRENCY, tiles.length); worker++) {
+  const workers = Math.min(MAX_CONCURRENCY, tiles.length)
+  let active = workers
+  if (workers === 0) trimEmpty()
+  for (let worker = 0; worker < workers; worker++) {
     fillTiles()
   }
 
@@ -111,15 +146,35 @@ export function fillGroupedWall(canvas: HTMLCanvasElement, layout: GroupedWallLa
   }
 
   async function fillTiles() {
-    while (!signal.aborted && cursor < tiles.length) {
-      const { x, y, id } = tiles[cursor++]
-      const bitmap = await loadThumbnail(id, variant, signal)
-      if (!bitmap) continue
-      try {
-        if (signal.aborted) return
-        drawCover(ctx, bitmap, x, y, tileW, tileH)
-      } finally {
-        bitmap.close()
+    try {
+      while (!signal.aborted && cursor < tiles.length) {
+        const { block, index, id } = tiles[cursor++]
+        const bitmap = await loadThumbnail(id, variant, signal)
+        if (!bitmap) continue
+        try {
+          if (signal.aborted) return
+          const slot = availableOnly ? filled.get(block) ?? 0 : index
+          if (availableOnly) filled.set(block, slot + 1)
+          const { x, y } = tilePosition(block, slot)
+          drawCover(ctx, bitmap, x, y, tileW, tileH)
+        } finally {
+          bitmap.close()
+        }
+      }
+    } finally {
+      active -= 1
+      if (active === 0) trimEmpty()
+    }
+  }
+
+  // The filter drops the empty cells of every group, tail included.
+  function trimEmpty() {
+    if (!availableOnly || signal.aborted) return
+    for (const block of blocks) {
+      const from = filled.get(block) ?? 0
+      for (let index = from; index < innerCols * innerRows; index++) {
+        const { x, y } = tilePosition(block, index)
+        ctx.clearRect(x, y, tileW, tileH)
       }
     }
   }
