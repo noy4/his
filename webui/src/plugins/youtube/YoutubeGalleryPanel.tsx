@@ -10,12 +10,12 @@ import type { YoutubeGalleryModel } from './youtube-gallery.model'
 
 export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel }) {
   const titleId = useId()
-  const { attach } = gallery
+  const { attach } = gallery.dialog
   const status = gallery.status.value
   const items = gallery.items.value
 
   return (
-    <GalleryDialog ref={attach} aria-labelledby={titleId} onClose={gallery.handleClose}>
+    <GalleryDialog ref={attach} aria-labelledby={titleId} onClose={gallery.dialog.handleClose}>
       <GalleryContent>
         <GalleryHeader>
           <GalleryTitle id={titleId}>Video gallery</GalleryTitle>
@@ -23,7 +23,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
             <GalleryAvailableToggle pressed={gallery.availableOnly.value} onClick={gallery.toggleAvailable} />
             <GalleryGroupToggle pressed={gallery.grouped.value} onClick={gallery.toggleGrouped} />
             <GallerySave disabled={!gallery.wall.canSave.value} onClick={gallery.wall.save} />
-            <GalleryClose onClick={gallery.close} />
+            <GalleryClose onClick={gallery.dialog.close} />
           </GalleryActions>
         </GalleryHeader>
         <GalleryViewport>

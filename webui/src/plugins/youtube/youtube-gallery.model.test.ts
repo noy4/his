@@ -70,11 +70,34 @@ test('closing aborts an active drawing and ignores its failure', async () => {
   vi.mocked(fillFlatWall).mockReturnValue(fill.promise)
   const { model, dispose } = setup()
   const signal = vi.mocked(fillFlatWall).mock.calls[0][3].signal
-  model.close()
+  model.dialog.open()
+  model.dialog.close()
   expect(signal.aborted).toBe(true)
   fill.reject(new Error('late failure'))
   await fill.promise.catch(() => {})
   expect(model.status.value).toBe(null)
   expect(model.wall.canSave.value).toBe(false)
+  dispose()
+})
+
+test('closing the dialog ignores an in-flight video list', async () => {
+  const pending = Promise.withResolvers<Awaited<ReturnType<ConstructorParameters<typeof YoutubeGalleryModel>[0]['fetchPage']>>>()
+  const model = new YoutubeGalleryModel({ period: new PeriodModel({ onChange: () => {} }), fetchPage: () => pending.promise })
+  const element = {
+    open: false,
+    showModal() { this.open = true },
+    close() { this.open = false },
+  }
+  model.dialog.attach(element as HTMLDialogElement)
+  const dispose = model.subscribe()
+  model.dialog.open()
+  expect(model.status.value).toBe('loading')
+  element.open = false
+  model.dialog.handleClose()
+  pending.resolve({ items: [], nextCursor: null })
+  await pending.promise
+  await Promise.resolve()
+  expect(model.status.value).toBe(null)
+  expect(model.items.value).toEqual([])
   dispose()
 })

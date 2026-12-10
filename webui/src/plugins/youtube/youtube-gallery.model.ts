@@ -1,8 +1,9 @@
-import { batch, computed, effect, signal, untracked } from '@preact/signals-react'
+import { batch, computed, signal } from '@preact/signals-react'
 import dayjs from 'dayjs'
 import type { HistoryItem, SearchPage } from '@his/core'
 import type { PeriodModel } from '@/lib/period/period.model'
 import { YoutubeWallModel } from './youtube-wall.model'
+import { GalleryDialogModel } from './gallery-dialog.model'
 
 type GalleryStatus = 'loading' | 'ready' | 'error' | 'draw-error'
 type GalleryPage = (cursor?: string) => Promise<SearchPage>
@@ -12,7 +13,10 @@ interface YoutubeGalleryOptions {
 }
 
 export class YoutubeGalleryModel {
-  readonly isOpen = signal(false)
+  readonly dialog = new GalleryDialogModel({
+    onOpen: () => { this.#load() },
+    onClose: () => { this.#cancel() },
+  })
   readonly grouped = signal(false)
   readonly availableOnly = signal(true)
   readonly status = signal<GalleryStatus | null>(null)
@@ -26,17 +30,12 @@ export class YoutubeGalleryModel {
   readonly wall: YoutubeWallModel
   readonly #fetchPage: GalleryPage
   readonly #period: PeriodModel
-  readonly #dialog = signal<HTMLDialogElement | null>(null)
   #request: AbortController | null = null
 
   constructor({ fetchPage, period }: YoutubeGalleryOptions) {
     this.#fetchPage = fetchPage
     this.#period = period
     this.wall = new YoutubeWallModel(this, period)
-  }
-
-  attach = (dialog: HTMLDialogElement | null): void => {
-    this.#dialog.value = dialog
   }
 
   toggleGrouped = (): void => {
@@ -49,48 +48,12 @@ export class YoutubeGalleryModel {
 
   subscribe(): () => void {
     const disposers = [
-      this.#syncDialog(),
+      this.dialog.subscribe(),
       this.wall.subscribe(),
     ]
     return () => {
       disposers.reverse().forEach((fn) => fn())
-      const dialog = this.#dialog.value
-      if (dialog?.open) dialog.close()
-      this.close()
     }
-  }
-
-  #syncDialog(): () => void {
-    return effect(() => {
-      const dialog = this.#dialog.value
-      const open = this.isOpen.value
-      if (!dialog) return
-
-      if (!open) {
-        if (dialog.open) dialog.close()
-        return
-      }
-
-      if (!dialog.open) dialog.showModal()
-      untracked(() => { this.#load() })
-    })
-  }
-
-  open = (): void => {
-    if (this.isOpen.value) return
-    this.isOpen.value = true
-  }
-
-  close = (): void => {
-    this.isOpen.value = false
-    this.#cancel()
-  }
-
-  handleClose = (): void => {
-    const dialog = this.#dialog.value
-    if (!dialog || dialog.open) return
-    if (!this.isOpen.value) return
-    this.close()
   }
 
   #cancel(): void {

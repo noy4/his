@@ -28,7 +28,7 @@ export function YoutubeRecentItemsCard({ yt }: { yt: YoutubeModel }) {
       <ItemsToolbarRoot>
         <YoutubeItemsKindFilter yt={yt} />
         <span className="ml-auto" />
-        <YoutubeGalleryTrigger onClick={yt.gallery.open} />
+        <YoutubeGalleryTrigger onClick={yt.gallery.dialog.open} />
         <ToggleButton
           title="Group by date"
           aria-label="Group by date"
