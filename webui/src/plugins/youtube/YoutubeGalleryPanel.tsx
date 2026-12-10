@@ -22,7 +22,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
           <GalleryActions>
             <GalleryAvailableToggle pressed={gallery.availableOnly.value} onClick={gallery.toggleAvailable} />
             <GalleryGroupToggle pressed={gallery.grouped.value} onClick={gallery.toggleGrouped} />
-            <GallerySave disabled={!gallery.canSave.value} onClick={gallery.save} />
+            <GallerySave disabled={!gallery.wall.canSave.value} onClick={gallery.wall.save} />
             <GalleryClose onClick={gallery.close} />
           </GalleryActions>
         </GalleryHeader>
@@ -140,9 +140,9 @@ function GalleryMessage(props: ComponentProps<'p'>) {
 }
 
 function GalleryGrid({ gallery }: { gallery: YoutubeGalleryModel }) {
-  const { attachCanvas } = gallery
-  const layout = gallery.layout.value
-  const tiles = gallery.tiles.value
+  const { attachCanvas } = gallery.wall
+  const layout = gallery.wall.layout.value
+  const tiles = gallery.wall.tiles.value
   if (!layout)
     return <GalleryMessage>There are too many videos to display in one sheet.</GalleryMessage>
 

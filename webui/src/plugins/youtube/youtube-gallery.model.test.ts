@@ -15,7 +15,7 @@ function deferred() {
 function setup() {
   const model = new YoutubeGalleryModel({ period: new PeriodModel({ onChange: () => {} }), fetchPage: vi.fn() })
   const dispose = model.subscribe()
-  model.attachCanvas({ width: 0, height: 0 } as HTMLCanvasElement)
+  model.wall.attachCanvas({ width: 0, height: 0 } as HTMLCanvasElement)
   batch(() => {
     model.status.value = 'ready'
     model.items.value = [{ url: 'https://www.youtube.com/watch?v=abc', lastVisit: Date.now() }] as typeof model.items.value
@@ -27,10 +27,10 @@ test('filtered saving waits for successful drawing', async () => {
   const fill = deferred()
   vi.mocked(fillFlatWall).mockReturnValue(fill.promise)
   const { model, dispose } = setup()
-  expect(model.canSave.value).toBe(false)
+  expect(model.wall.canSave.value).toBe(false)
   fill.resolve(1)
   await fill.promise
-  expect(model.canSave.value).toBe(true)
+  expect(model.wall.canSave.value).toBe(true)
   dispose()
 })
 
@@ -39,11 +39,11 @@ test('unfiltered drawing can be saved while in progress, but not after drawing f
   vi.mocked(fillFlatWall).mockReturnValue(fill.promise)
   const { model, dispose } = setup()
   model.toggleAvailable()
-  expect(model.canSave.value).toBe(true)
+  expect(model.wall.canSave.value).toBe(true)
   fill.reject(new Error('draw failed'))
   await fill.promise.catch(() => {})
   expect(model.status.value).toBe('draw-error')
-  expect(model.canSave.value).toBe(false)
+  expect(model.wall.canSave.value).toBe(false)
   dispose()
 })
 
@@ -58,10 +58,10 @@ test('switching modes aborts the old drawing and ignores its completion', async 
   expect(signal.aborted).toBe(true)
   oldFill.resolve(1)
   await oldFill.promise
-  expect(model.canSave.value).toBe(false)
+  expect(model.wall.canSave.value).toBe(false)
   newFill.resolve(1)
   await newFill.promise
-  expect(model.canSave.value).toBe(true)
+  expect(model.wall.canSave.value).toBe(true)
   dispose()
 })
 
@@ -75,6 +75,6 @@ test('closing aborts an active drawing and ignores its failure', async () => {
   fill.reject(new Error('late failure'))
   await fill.promise.catch(() => {})
   expect(model.status.value).toBe(null)
-  expect(model.canSave.value).toBe(false)
+  expect(model.wall.canSave.value).toBe(false)
   dispose()
 })
