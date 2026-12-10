@@ -7,7 +7,7 @@ const SHEET_SIDE_MARGIN = 0.03
 const SHEET_TITLE_SPACE = 0.036
 
 export function galleryEntries(items: HistoryItem[]): GalleryEntry[] {
-  return items.flatMap((item) => {
+  return [...items].sort((a, b) => a.lastVisit - b.lastVisit).flatMap((item) => {
     const info = parseGithubUrl(item.url)
     return info?.repo ? [{ item, owner: info.owner, repo: info.repo }] : []
   })

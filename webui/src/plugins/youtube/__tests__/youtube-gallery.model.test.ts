@@ -111,3 +111,15 @@ test('changing the period reloads and ignores stale results', async () => {
   expect(model.status.value).toBe('ready')
   dispose()
 })
+
+test('orders loaded videos by oldest visit first', async () => {
+  const items = [{ lastVisit: 30 }, { lastVisit: 10 }, { lastVisit: 20 }] as YoutubeGalleryModel['items']['value']
+  const model = new YoutubeGalleryModel({
+    period: new PeriodModel({ onChange: () => {} }),
+    fetchPages: () => async () => ({ items, nextCursor: null }),
+  })
+  const dispose = model.subscribe()
+  await vi.waitFor(() => expect(model.status.value).toBe('ready'))
+  expect(model.items.value.map((item) => item.lastVisit)).toEqual([10, 20, 30])
+  dispose()
+})

@@ -115,6 +115,27 @@ test('filtered grouped thumbnails pack within their own group', async () => {
   ])
 })
 
+test.each(['flat', 'grouped'] as const)('%s keeps filtered tiles in item order when requests finish out of order', async (kind) => {
+  const { canvas } = setup()
+  const first = Promise.withResolvers<{ ok: boolean; blob: () => Promise<object> }>()
+  vi.stubGlobal('fetch', vi.fn((url: string) => url.includes('/first/')
+    ? first.promise
+    : Promise.resolve({ ok: !url.includes('/missing/'), blob: async () => ({}) })))
+  vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 100, height: 100, close: vi.fn() })))
+  const onTile = vi.fn()
+  const options = { title: '', signal: new AbortController().signal, availableOnly: true, onTile }
+  const result = kind === 'flat'
+    ? fillFlatWall(canvas, items, flatWallLayout(items.length), options)
+    : fillGroupedWall(canvas, groupedWallLayout([{ label: '1', items }], period), options)
+  await Promise.resolve()
+  first.resolve({ ok: true, blob: async () => ({}) })
+  expect(await result).toBe(2)
+  expect(onTile.mock.calls.map(([tile]) => tile.url)).toEqual([
+    'https://www.youtube.com/watch?v=first',
+    'https://www.youtube.com/watch?v=last',
+  ])
+})
+
 test.each(['flat', 'grouped'] as const)('%s limits concurrent requests and stops on abort', async (kind) => {
   const { canvas, context } = setup()
   const pending: ((response: { ok: boolean }) => void)[] = []

@@ -118,16 +118,48 @@ async function fillTiles<Group>(tiles: Tile<Group>[], {
   let cursor = 0
   let drawn = 0
   let failed = false
+  let next = 0
+  const pending = new Map<number, { tile: Tile<Group>; id: string | undefined; bitmap: ImageBitmap | null }>()
 
-  await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, tiles.length) }, () => worker()))
+  try {
+    await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, tiles.length) }, () => worker()))
+  } finally {
+    for (const { bitmap } of pending.values()) bitmap?.close()
+    pending.clear()
+  }
   return drawn
+
+  function flush() {
+    while (pending.has(next) && !signal.aborted && !failed) {
+      const { tile, id, bitmap } = pending.get(next)!
+      pending.delete(next++)
+      if (!bitmap) continue
+      try {
+        const slot = filled.get(tile.group) ?? 0
+        filled.set(tile.group, slot + 1)
+        drawn++
+        const { x, y } = tilePosition(tile, slot)
+        drawCover(ctx, bitmap, x, y, tileW, tileH)
+        if (id) onTile?.({ x, y, width: tileW, height: tileH, url: `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`, title: tile.item.title })
+      } finally {
+        bitmap.close()
+      }
+    }
+  }
 
   async function worker() {
     try {
       while (!signal.aborted && !failed && cursor < tiles.length) {
-        const tile = tiles[cursor++]
+        const position = cursor++
+        const tile = tiles[position]
         const id = parseYoutubeUrl(tile.item.url)?.id
         const bitmap = id ? await loadThumbnail(id, variant, signal) : null
+        if (availableOnly) {
+          if (signal.aborted || failed) { bitmap?.close(); return }
+          pending.set(position, { tile, id, bitmap })
+          flush()
+          continue
+        }
         if (!bitmap) {
           if (!availableOnly && !signal.aborted && !failed) {
             const { x, y } = tilePosition(tile, tile.index)
@@ -139,8 +171,7 @@ async function fillTiles<Group>(tiles: Tile<Group>[], {
         }
         try {
           if (signal.aborted || failed) return
-          const slot = availableOnly ? filled.get(tile.group) ?? 0 : tile.index
-          if (availableOnly) filled.set(tile.group, slot + 1)
+          const slot = tile.index
           drawn += 1
           const { x, y } = tilePosition(tile, slot)
           drawCover(ctx, bitmap, x, y, tileW, tileH)

@@ -76,7 +76,7 @@ export class YoutubeGalleryModel {
       if (request.signal.aborted) return
       batch(() => {
         this.status.value = 'ready'
-        this.items.value = items
+        this.items.value = items.sort((a, b) => a.lastVisit - b.lastVisit)
       })
     } catch {
       if (!request.signal.aborted) this.status.value = 'error'

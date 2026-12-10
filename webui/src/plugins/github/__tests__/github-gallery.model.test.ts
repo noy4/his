@@ -83,6 +83,17 @@ test('derives valid repository entries and updates layouts with the period', () 
   expect(gallery.layout.value).toBeNull()
 })
 
+test('orders repository cards from oldest to newest in both layouts', () => {
+  const period = new PeriodModel({ onChange: () => {} })
+  period.monthKey.value = '2026-11'
+  const gallery = new GithubGalleryModel({ fetchPages: () => async () => ({ items: [], nextCursor: null }), period })
+  const newer = { id: 1, url: 'https://github.com/example/newer', lastVisit: new Date(2026, 10, 15, 12).getTime() } as HistoryItem
+  const older = { id: 2, url: 'https://github.com/example/older', lastVisit: new Date(2026, 10, 15, 9).getTime() } as HistoryItem
+  gallery.items.value = [newer, older]
+  expect(gallery.entries.value.map((entry) => entry.repo)).toEqual(['older', 'newer'])
+  expect(gallery.groupedLayout.value?.blocks.find((block) => block.label === '15')?.tiles.map(({ entry }) => entry.repo)).toEqual(['older', 'newer'])
+})
+
 test('can save only when ready, with entries, and not already saving', async () => {
   const gallery = new GithubGalleryModel({
     fetchPages: () => async () => ({ items: [], nextCursor: null }),

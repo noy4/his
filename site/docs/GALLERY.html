@@ -175,7 +175,7 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
 └─</pre>
 
     <ul class="list">
-      <li><iconify-icon icon="mdi:sort-calendar-ascending"></iconify-icon><strong>Order:</strong> oldest group first, so the sheet reads like a calendar. The ungrouped sheet stays newest first.</li>
+      <li><iconify-icon icon="mdi:sort-calendar-ascending"></iconify-icon><strong>Order:</strong> oldest group first, so the sheet reads like a calendar. Items within groups and on the ungrouped sheet are also oldest first, including when unavailable thumbnails are filtered out.</li>
       <li><iconify-icon icon="mdi:ruler-square"></iconify-icon><strong>Cell size:</strong> every cell is sized by the busiest group, so tile size is shared. A quiet month leaves empty cells instead of bigger tiles.</li>
       <li><iconify-icon icon="mdi:shape-rectangle-plus-outline"></iconify-icon><strong>Year sections:</strong> All time packs the thumbnails for each year into a single block and shows the year and video count above it. Every block uses the same tile size.</li>
       <li><iconify-icon icon="mdi:label-outline"></iconify-icon><strong>Label:</strong> group name and count in the top-left of each cell. Counts appear in parentheses, as in <code>12 (8)</code>, <code>Nov (8)</code>, and <code>2026 (713)</code>. A group with no videos shows only its name, never <code>(0)</code>. The label font follows the sheet width, so a 12-video month and a 714-video year show the same apparent size.</li>
@@ -325,7 +325,7 @@ all     his-youtube-all-2026-12.jpg</pre>
     <p class="section-desc">A gallery of repositories in the selected period, shown as cards instead of video thumbnails.</p>
     <ul class="list">
       <li><strong>Card and sheet:</strong> The <code>Repo gallery</code> card is always shown above Recent Items. The sheet has rounded corners, a black background in dark mode or white in light mode, margins, and a title such as <code>Nov 2026 (5 repos)</code>. Changing the period or repository filter reloads the gallery.</li>
-      <li><strong>Cards:</strong> Each card shows the repository name and owner on separate lines beside the owner's avatar. Clicking it opens the repository in a new tab. The sheet fits the available panel space.</li>
+      <li><strong>Cards:</strong> Each card shows the repository name and owner on separate lines beside the owner's avatar. Cards are ordered by last visit, oldest first, including within each group. Clicking one opens the repository in a new tab. The sheet fits the available panel space.</li>
       <li><strong>Grouping:</strong> The calendar toggle groups cards by day, month, or year according to the selected period. Month view centers weekday headings above the columns; group labels remain left-aligned.</li>
       <li><strong>Save:</strong> The download button exports the sheet as PNG or JPEG, with the period and count in the image. Grouped filenames include <code>-grouped</code>, for example <code>his-github-2026-11-grouped.jpg</code>.</li>
       <li><strong>Avatar limitation:</strong> Avatars visible on screen may be unavailable to the image exporter because the image response does not grant cross-origin access. Affected avatars become gray circles in the saved image, and a notice appears. The save button's tooltip recommends taking a screenshot to retain the visible avatars. A separate error is shown if saving itself fails.</li>
