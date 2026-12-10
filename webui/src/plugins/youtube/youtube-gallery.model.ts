@@ -1,6 +1,7 @@
 import { batch, computed, effect, signal, untracked } from '@preact/signals-react'
 import dayjs from 'dayjs'
 import type { HistoryItem, SearchPage } from '@his/core'
+import { fmtNum } from '@/lib/format'
 import type { PeriodModel } from '@/lib/period/period.model'
 import { flatWallLayout, wallFormat, type WallLayout } from './thumb-wall-image'
 import { periodGroups, groupedWallLayout, type GalleryPeriod, type GroupedWallLayout } from './wall-groups'
@@ -133,10 +134,13 @@ export class YoutubeGalleryModel {
       if (canvas.height !== height) canvas.height = height
 
       const availableOnly = this.availableOnly.value
+      const count = this.items.value.length
+      const videos = count === 1 ? '1 video' : `${fmtNum(count)} videos`
+      const title = `${this.periodLabel.value} · ${videos}`
       const controller = new AbortController()
       const fill = sheet.kind === 'grouped'
-        ? fillGroupedWall(canvas, sheet.layout, { availableOnly, signal: controller.signal })
-        : fillFlatWall(canvas, this.items.value, sheet.layout, { availableOnly, signal: controller.signal })
+        ? fillGroupedWall(canvas, sheet.layout, { availableOnly, title, signal: controller.signal })
+        : fillFlatWall(canvas, this.items.value, sheet.layout, { availableOnly, title, signal: controller.signal })
       this.#progress.value = { drawn: 0, running: true }
       fill.then((drawn) => {
         if (controller.signal.aborted) return

@@ -84,7 +84,7 @@
         <tbody>
           <tr><td>Button label</td><td><code>Gallery</code> icon in the Recent Items toolbar</td></tr>
           <tr><td>Accessible name</td><td><code>Open gallery panel</code></td></tr>
-          <tr><td>Panel name</td><td><code>Watched videos gallery</code></td></tr>
+          <tr><td>Panel name</td><td><code>Video gallery</code></td></tr>
           <tr><td>Code</td><td><code>wallOpen</code> · <code>wallLayout</code> · <code>YoutubeThumbWall</code></td></tr>
         </tbody>
       </table>
@@ -123,16 +123,20 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
           <tr><th>Period</th><th>Items</th><th>Tier</th><th>Grid</th><th>Sheet</th><th>Tile on 1440px</th></tr>
         </thead>
         <tbody>
-          <tr><td>Month</td><td>200</td><td>320px</td><td>15 × 14</td><td>4,912 × 2,624</td><td>100px</td></tr>
-          <tr><td>7 months</td><td>700</td><td>160px</td><td>27 × 26</td><td>4,424 × 2,440</td><td>52px</td></tr>
-          <tr><td>Year</td><td>2,400</td><td>96px</td><td>50 × 48</td><td>4,996 × 2,780</td><td>28px</td></tr>
-          <tr><td>3 years</td><td>6,000</td><td>64px</td><td>79 × 76</td><td>5,368 × 3,036</td><td>17px</td></tr>
+          <tr><td>Month</td><td>200</td><td>320px</td><td>15 × 14</td><td>5,072 × 2,893</td><td>100px</td></tr>
+          <tr><td>7 months</td><td>700</td><td>160px</td><td>27 × 26</td><td>4,504 × 2,610</td><td>52px</td></tr>
+          <tr><td>Year</td><td>2,400</td><td>96px</td><td>50 × 48</td><td>5,044 × 2,925</td><td>28px</td></tr>
+          <tr><td>3 years</td><td>6,000</td><td>48px</td><td>80 × 75</td><td>4,180 × 2,424</td><td>17px</td></tr>
         </tbody>
       </table>
     </div>
 
     <p>
       Every row stays under the area and side limits, so a single sheet holds any of them. What changes is legibility, and that is accepted: at 6,000 items a tile is 17px on screen and shows colour, not content.
+    </p>
+
+    <p>
+      The sheet includes a margin on all four sides and a title row in the top margin, <code>period · count</code>. The margin follows the tile size; the title and the group labels are sized from the sheet width, so they look the same size in every gallery. Both keep a gap below them (about a third of their font size), so the first row of tiles never butts against the text. The sheet background matches the panel surface, so the saved JPEG has no black gaps.
     </p>
   </section>
 
@@ -156,7 +160,7 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
       </table>
     </div>
 
-<pre>┌─ Watched videos · 2026 · 2,400 videos ─ 1,240/2,400 ── [Group] [Save] [×]
+<pre>┌─ Video gallery · 2026 · 2,400 videos ─ 1,240/2,400 ── [Group] [Save] [×]
 │
 │  Jan (200)        Feb (200)        Mar (200)        Apr (200)
 │  ▣ ▣ ▣ ▣ ▣ ▣ ▣    ▣ ▣ ▣ ▣ ▣ ▣ ▣    ▣ ▣ ▣ ▣ ▣ ▣ ▣    ▣ ▣ ▣ ▣ ▣ ▣ ▣
@@ -173,9 +177,9 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
       <li><iconify-icon icon="mdi:sort-calendar-ascending"></iconify-icon><strong>Order:</strong> oldest group first, so the sheet reads like a calendar. The ungrouped sheet stays newest first.</li>
       <li><iconify-icon icon="mdi:ruler-square"></iconify-icon><strong>Cell size:</strong> every cell is sized by the busiest group, so tile size is shared. A quiet month leaves empty cells instead of bigger tiles.</li>
       <li><iconify-icon icon="mdi:shape-rectangle-plus-outline"></iconify-icon><strong>Year sections:</strong> All time packs the thumbnails for each year into a single block and shows the year and video count above it. Every block uses the same tile size.</li>
-      <li><iconify-icon icon="mdi:label-outline"></iconify-icon><strong>Label:</strong> group name and count in the top-left of each cell. Counts appear in parentheses, as in <code>12 (8)</code>, <code>Nov (8)</code>, and <code>2026 (713)</code>. A group with no videos shows only its name, never <code>(0)</code>.</li>
+      <li><iconify-icon icon="mdi:label-outline"></iconify-icon><strong>Label:</strong> group name and count in the top-left of each cell. Counts appear in parentheses, as in <code>12 (8)</code>, <code>Nov (8)</code>, and <code>2026 (713)</code>. A group with no videos shows only its name, never <code>(0)</code>. The label font follows the sheet width, so a 12-video month and a 714-video year show the same apparent size.</li>
       <li><iconify-icon icon="mdi:calendar-week"></iconify-icon><strong>Weekday header:</strong> Sun through Sat above the month calendar.</li>
-      <li><iconify-icon icon="mdi:calendar-blank-outline"></iconify-icon><strong>Empty groups</strong> keep their calendar positions without a count. Month view spans Sunday through Saturday, with blank positions before the first day and after the last. It includes February 29 in leap years. Year view includes January through December.</li>
+      <li><iconify-icon icon="mdi:calendar-blank-outline"></iconify-icon><strong>Empty groups</strong> keep their calendar positions with only the label: no count and no placeholder tiles, whether the thumbnail filter is on or off. Month view spans Sunday through Saturday, with blank positions before the first day and after the last. It includes February 29 in leap years. Year view includes January through December.</li>
       <li><iconify-icon icon="mdi:content-save-outline"></iconify-icon><strong>Export</strong> names the file <code>-grouped</code>, e.g. <code>his-youtube-2026-grouped.jpg</code>.</li>
     </ul>
 
@@ -262,7 +266,7 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
   <section>
     <h2><iconify-icon icon="mdi:monitor-dashboard" width="24"></iconify-icon>Screen</h2>
 
-<pre>┌─ Watched videos · All time · 6,012 videos ─ 4,120/6,012 ── [Save] [×]
+<pre>┌─ Video gallery · All time · 6,012 videos ─ 4,120/6,012 ── [Save] [×]
 │
 │   ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣   ← sheet scaled to fit, no scroll
 │   ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣
@@ -293,7 +297,7 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
   <section>
     <h2><iconify-icon icon="mdi:content-save-outline" width="24"></iconify-icon>Export</h2>
     <p class="section-desc">
-      Same layout as the screen, at full resolution.
+      Same layout as the screen, at full resolution, including the margin and the title row.
     </p>
 
     <div class="table-wrap">
@@ -323,7 +327,7 @@ all     his-youtube-all-2026-12.jpg</pre>
           <tr><th>State</th><th>Screen</th></tr>
         </thead>
         <tbody>
-          <tr><td>Opening</td><td>Placeholder grid at final size, count in the header.</td></tr>
+          <tr><td>Opening</td><td>Background at final size, count in the header; failed thumbnails are marked only after loading fails when the filter is off.</td></tr>
           <tr><td>Filling</td><td>Tiles appear from the top left; header shows <code>1,240 / 6,012</code>.</td></tr>
           <tr><td>Stopped</td><td>After three consecutive failures: <code>1,240 / 6,012 · stopped</code>. Loaded tiles stay.</td></tr>
           <tr><td>Complete</td><td>Progress disappears, header shows the period total.</td></tr>

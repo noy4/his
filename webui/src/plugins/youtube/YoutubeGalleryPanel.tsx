@@ -20,7 +20,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
       <GalleryContent>
         <GalleryHeader>
           <GalleryHeading>
-            <GalleryTitle id={titleId}>Watched videos</GalleryTitle>
+            <GalleryTitle id={titleId}>Video gallery</GalleryTitle>
             <GallerySeparator />
             <GalleryPeriod>{gallery.periodLabel.value}</GalleryPeriod>
             {status === 'ready' && (
@@ -158,11 +158,11 @@ function GalleryClose(props: ComponentProps<'button'>) {
 }
 
 function GalleryViewport(props: ComponentProps<'div'>) {
-  return <div className="flex min-h-0 flex-1 items-center justify-center p-2 @container-size sm:p-3" {...props} />
+  return <div className="flex min-h-0 flex-1 items-start justify-center p-2 @container-size sm:p-3" {...props} />
 }
 
 function GalleryMessage(props: ComponentProps<'p'>) {
-  return <p role="status" className="text-sm text-muted" {...props} />
+  return <p role="status" className="m-auto text-sm text-muted" {...props} />
 }
 
 function GalleryGrid({ gallery }: { gallery: YoutubeGalleryModel }) {

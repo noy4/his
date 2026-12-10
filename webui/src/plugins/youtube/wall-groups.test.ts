@@ -85,8 +85,8 @@ describe('groupedWallLayout', () => {
 
     expect(layout.outerCols).toBe(7)
     // 2026-12-01 is a Tuesday, so two blank cells precede day 1.
-    expect(layout.blocks[0].x).toBe(2 * (layout.blockW + layout.gap * 3))
-    expect(layout.blocks[0].y).toBe(layout.headerH)
+    expect(layout.blocks[0].x).toBe(layout.frame.pad + 2 * (layout.blockW + layout.gap * 3))
+    expect(layout.blocks[0].y).toBe(layout.frame.pad + layout.frame.titleH + layout.headerH + Math.max(layout.gap, Math.round(layout.labelSize * 0.4)))
     expect(layout.outerRows).toBe(5)
     expect(layout.width).toBeLessThanOrEqual(SIDE_LIMIT)
     expect(layout.width * layout.height).toBeLessThanOrEqual(AREA_LIMIT)
@@ -98,6 +98,7 @@ describe('groupedWallLayout', () => {
 
     expect(layout.weekdays?.map((day) => day.label))
       .toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
+    expect(layout.weekdays?.[0].y).toBe(layout.frame.pad + layout.frame.titleH)
   })
 
   it('lays a year on a four by three grid', () => {
@@ -107,8 +108,8 @@ describe('groupedWallLayout', () => {
     expect(layout.outerCols).toBe(4)
     expect(layout.outerRows).toBe(3)
     expect(layout.weekdays).toBeNull()
-    expect(layout.blocks[4].x).toBe(0)
-    expect(layout.blocks[4].y).toBe(layout.blockH + layout.gap * 3)
+    expect(layout.blocks[4].x).toBe(layout.frame.pad)
+    expect(layout.blocks[4].y).toBe(layout.frame.pad + layout.frame.titleH + Math.max(layout.gap, Math.round(layout.labelSize * 0.4)) + layout.blockH + layout.gap * 3)
   })
 
   it('shares one tile size sized by the busiest group', () => {
@@ -118,7 +119,9 @@ describe('groupedWallLayout', () => {
 
     expect(layout.innerCols * layout.innerRows).toBeGreaterThanOrEqual(12)
     expect(layout.blocks).toHaveLength(31)
-    expect(layout.width).toBe(layout.outerCols * layout.blockW + (layout.outerCols - 1) * layout.gap * 3)
+    expect(layout.width).toBe(
+      layout.frame.pad * 2 + layout.outerCols * layout.blockW + (layout.outerCols - 1) * layout.gap * 3,
+    )
   })
 
   it('fits all-time groups on a sheet near 16:9', () => {

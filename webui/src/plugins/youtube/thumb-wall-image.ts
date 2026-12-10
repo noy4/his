@@ -1,4 +1,4 @@
-import { fitsSheet, TARGET_ASPECT, tileHeight, TILE_TIERS } from './wall-metrics.ts'
+import { fitsSheet, sheetFrame, TARGET_ASPECT, tileHeight, TILE_TIERS, type SheetFrame } from './wall-metrics.ts'
 
 export type WallLayout = {
   cols: number
@@ -6,6 +6,7 @@ export type WallLayout = {
   tileW: number
   tileH: number
   gap: number
+  frame: SheetFrame
   width: number
   height: number
 }
@@ -18,7 +19,12 @@ export type WallFormat = {
 const PNG_AREA_LIMIT = 2_000_000
 
 export function flatWallLayout(count: number): WallLayout {
-  if (count === 0) return { cols: 0, rows: 0, tileW: 0, tileH: 0, gap: 0, width: 0, height: 0 }
+  if (count === 0) {
+    return {
+      cols: 0, rows: 0, tileW: 0, tileH: 0, gap: 0,
+      frame: { pad: 0, titleH: 0, titleSize: 0 }, width: 0, height: 0,
+    }
+  }
 
   for (const tileW of TILE_TIERS) {
     const tileH = tileHeight(tileW)
@@ -29,9 +35,11 @@ export function flatWallLayout(count: number): WallLayout {
     const columns = new Set([Math.floor(ideal), Math.ceil(ideal)].map((cols) => Math.max(1, Math.min(count, cols))))
     const candidates = [...columns].map((cols) => {
       const rows = Math.ceil(count / cols)
-      const width = cols * tileW + (cols - 1) * gap
-      const height = rows * tileH + (rows - 1) * gap
-      return { cols, rows, tileW, tileH, gap, width, height }
+      const contentW = cols * tileW + (cols - 1) * gap
+      const frame = sheetFrame(tileW, contentW)
+      const width = contentW + frame.pad * 2
+      const height = rows * tileH + (rows - 1) * gap + frame.pad * 2 + frame.titleH
+      return { cols, rows, tileW, tileH, gap, frame, width, height }
     })
 
     const best = candidates
