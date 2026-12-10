@@ -1,6 +1,5 @@
-import { batch, computed, signal } from '@preact/signals-react'
+import { batch, computed, effect, signal } from '@preact/signals-react'
 import type { HistoryItem, SearchPage } from '@his/core'
-import { DialogModel } from '@/lib/dialog.model'
 import type { PeriodModel } from '@/lib/period/period.model'
 import { galleryEntries, githubGalleryLayout, githubGroupedGalleryLayout } from './github-gallery-layout'
 import { exportGithubGallery, githubGalleryTitle } from './github-gallery-export'
@@ -29,10 +28,6 @@ export class GithubGalleryModel {
     && !this.saving.value
     && (!this.grouped.value || this.groupedLayout.value !== null))
   readonly period: PeriodModel
-  readonly dialog = new DialogModel({
-    onOpen: () => { this.#load() },
-    onClose: () => { this.#cancel() },
-  })
   readonly #fetchPages: () => (cursor?: string) => Promise<SearchPage>
   #generation = 0
 
@@ -66,7 +61,13 @@ export class GithubGalleryModel {
     }
   }
 
-  subscribe(): () => void { return this.dialog.subscribe() }
+  subscribe(): () => void {
+    const dispose = effect(() => { this.#load() })
+    return () => {
+      dispose()
+      this.#cancel()
+    }
+  }
 
   #cancel(): void {
     this.#generation++
@@ -79,11 +80,13 @@ export class GithubGalleryModel {
   }
 
   async #load(): Promise<void> {
-    const generation = ++this.#generation
     const fetchPage = this.#fetchPages()
+    const generation = ++this.#generation
     batch(() => {
       this.status.value = 'loading'
       this.items.value = []
+      this.saveError.value = false
+      this.missingAvatars.value = false
     })
     try {
       const items: HistoryItem[] = []

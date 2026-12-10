@@ -3,8 +3,36 @@ import type { HistoryItem, SearchPage } from '@his/core'
 import { GithubGalleryModel } from '../github-gallery.model'
 import * as galleryExport from '../github-gallery-export'
 import { PeriodModel } from '@/lib/period/period.model'
+import { signal } from '@preact/signals-react'
 
-test('loads all pages and ignores an unfinished request after closing', async () => {
+test('reloads when the period or filter changes, ignoring stale results', async () => {
+  const period = new PeriodModel({ onChange: () => {} })
+  const filter = signal('first')
+  const pending = Promise.withResolvers<SearchPage>()
+  const calls: string[] = []
+  const gallery = new GithubGalleryModel({
+    period,
+    fetchPages: () => {
+      const key = `${period.monthKey.value}:${filter.value}`
+      calls.push(key)
+      return () => key.endsWith(':first') ? pending.promise : Promise.resolve({ items: [], nextCursor: null })
+    },
+  })
+  const dispose = gallery.subscribe()
+  filter.value = 'second'
+  await Promise.resolve()
+  expect(gallery.status.value).toBe('ready')
+  period.shiftMonth(-1)
+  await Promise.resolve()
+  expect(calls).toHaveLength(3)
+  pending.resolve({ items: [{ id: 1 } as HistoryItem], nextCursor: null })
+  await pending.promise
+  await Promise.resolve()
+  expect(gallery.items.value).toEqual([])
+  dispose()
+})
+
+test('loads all pages and ignores an unfinished request after unsubscribe', async () => {
   const first = { id: 1 } as HistoryItem
   const second = { id: 2 } as HistoryItem
   const pending = Promise.withResolvers<SearchPage>()
@@ -15,7 +43,7 @@ test('loads all pages and ignores an unfinished request after closing', async ()
     fetchPages: () => fetchPage,
     period: new PeriodModel({ onChange: () => { } }),
   })
-  gallery.dialog.open()
+  const dispose = gallery.subscribe()
   await Promise.resolve()
   expect(fetchPage).toHaveBeenCalledWith('next')
   pending.resolve({ items: [second], nextCursor: null })
@@ -23,11 +51,11 @@ test('loads all pages and ignores an unfinished request after closing', async ()
   await Promise.resolve()
   expect(gallery.items.value).toEqual([first, second])
   expect(gallery.status.value).toBe('ready')
-  gallery.dialog.close()
+  dispose()
   const later = Promise.withResolvers<SearchPage>()
   fetchPage.mockReturnValueOnce(later.promise)
-  gallery.dialog.open()
-  gallery.dialog.close()
+  const disposeAgain = gallery.subscribe()
+  disposeAgain()
   later.resolve({ items: [first], nextCursor: null })
   await later.promise
   await Promise.resolve()
@@ -76,7 +104,7 @@ test('can save only when ready, with entries, and not already saving', async () 
   expect(gallery.canSave.value).toBe(false)
 })
 
-test('clears save notices on close and ignores a late save result', async () => {
+test('clears save notices when unsubscribed and ignores a late save result', async () => {
   const pending = Promise.withResolvers<boolean>()
   const exportSpy = vi.spyOn(galleryExport, 'exportGithubGallery').mockReturnValueOnce(pending.promise)
   try {
@@ -84,23 +112,24 @@ test('clears save notices on close and ignores a late save result', async () => 
       fetchPages: () => async () => ({ items: [], nextCursor: null }),
       period: new PeriodModel({ onChange: () => {} }),
     })
-    gallery.dialog.open()
+    const dispose = gallery.subscribe()
     await Promise.resolve()
     gallery.items.value = [{ id: 1, url: 'https://github.com/example/repo', lastVisit: Date.now() } as HistoryItem]
     gallery.saveError.value = true
     gallery.missingAvatars.value = true
-    gallery.dialog.close()
+    dispose()
     expect(gallery.saveError.value).toBe(false)
     expect(gallery.missingAvatars.value).toBe(false)
-    gallery.dialog.open()
+    const disposeAgain = gallery.subscribe()
     await Promise.resolve()
     gallery.items.value = [{ id: 1, url: 'https://github.com/example/repo', lastVisit: Date.now() } as HistoryItem]
     const saving = gallery.save()
-    gallery.dialog.close()
-    gallery.dialog.open()
+    disposeAgain()
+    const disposeLast = gallery.subscribe()
     pending.resolve(true)
     await saving
     expect(gallery.missingAvatars.value).toBe(false)
+    disposeLast()
   } finally {
     exportSpy.mockRestore()
   }

@@ -21,6 +21,7 @@ import { ViewRoot } from '@/components/view/ViewRoot'
 import { GithubAvatar, GithubKindAvatar } from './Github.components'
 import { GithubDailyVisitsCard } from './GithubDailyVisitsCard'
 import { GithubRecentItemsCard } from './GithubRecentItemsCard'
+import { GithubGalleryPanel } from './GithubGalleryPanel'
 import { GithubModel } from './github.model'
 import { GithubSkeleton } from './GithubSkeleton'
 
@@ -48,6 +49,7 @@ export function Github({ app }: { app: ViewContext }) {
         {!monthly && <TopOwnersCard gh={gh} />}
         <TopItemsCard gh={gh} />
       </StatsContentRoot>
+      <GithubGalleryPanel gallery={gh.gallery} />
       <GithubRecentItemsCard gh={gh} />
     </ViewRoot>
   )

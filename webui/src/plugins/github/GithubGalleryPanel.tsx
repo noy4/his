@@ -1,7 +1,7 @@
-import { useId, type ComponentProps } from 'react'
+import type { ComponentProps } from 'react'
 import { cn } from 'cn'
 import { buttonSmIconGhost } from '@/components/ui/button'
-import CloseIcon from '~icons/mdi/close'
+import { Card } from '@/components/ui/card'
 import CalendarIcon from '~icons/mdi/calendar-month-outline'
 import DownloadIcon from '~icons/mdi/download-outline'
 import { ToggleButton } from '@/components/ui/toggle-button'
@@ -10,21 +10,17 @@ import type { GithubGalleryModel } from './github-gallery.model'
 import type { GalleryEntry } from './github-gallery-layout'
 
 export function GithubGalleryPanel({ gallery }: { gallery: GithubGalleryModel }) {
-  const titleId = useId()
-  const { attach, handleClose, handleBackdrop } = gallery.dialog
-
   return (
-    <GalleryDialog ref={attach} aria-labelledby={titleId} onClose={handleClose} onClick={handleBackdrop}>
+    <Card className="mt-4">
       <GalleryContent>
         <GalleryHeader>
-          <GalleryTitle id={titleId}>Repo gallery</GalleryTitle>
+          <GalleryTitle>Repo gallery</GalleryTitle>
           <GalleryActions>
             <GalleryGroupToggle pressed={gallery.grouped.value} onClick={gallery.toggleGrouped} />
             <GallerySave
               disabled={!gallery.canSave.value}
               onClick={gallery.save}
             />
-            <GalleryClose onClick={gallery.dialog.close} />
           </GalleryActions>
         </GalleryHeader>
         {gallery.saveError.value && (
@@ -41,16 +37,7 @@ export function GithubGalleryPanel({ gallery }: { gallery: GithubGalleryModel })
             : gallery.grouped.value ? <GithubGroupedGallery gallery={gallery} /> : <GithubGalleryGrid gallery={gallery} />)}
         </GalleryViewport>
       </GalleryContent>
-    </GalleryDialog>
-  )
-}
-
-function GalleryDialog(props: ComponentProps<'dialog'>) {
-  return (
-    <dialog
-      className="fixed inset-0 m-auto h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-h-none max-w-none overflow-hidden rounded-lg border bg-bg-2 text-text shadow-2xl backdrop:bg-black/40 sm:h-[calc(100%-2rem)] sm:w-[calc(100%-2rem)]"
-      {...props}
-    />
+    </Card>
   )
 }
 
@@ -59,7 +46,7 @@ function GalleryContent(props: ComponentProps<'div'>) {
 }
 
 function GalleryHeader(props: ComponentProps<'header'>) {
-  return <header className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1" {...props} />
+  return <header className="flex shrink-0 items-center justify-between pb-3" {...props} />
 }
 
 function GalleryTitle(props: ComponentProps<'h2'>) {
@@ -78,14 +65,6 @@ function GalleryGroupToggle(props: ComponentProps<typeof ToggleButton>) {
   )
 }
 
-function GalleryClose(props: ComponentProps<'button'>) {
-  return (
-    <button type="button" aria-label="Close gallery panel" className={buttonSmIconGhost} {...props}>
-      <CloseIcon className="size-4.5" />
-    </button>
-  )
-}
-
 function GallerySave(props: ComponentProps<'button'>) {
   return (
     <button
@@ -101,7 +80,7 @@ function GallerySave(props: ComponentProps<'button'>) {
 }
 
 function GalleryViewport(props: ComponentProps<'div'>) {
-  return <div className="flex min-h-0 flex-1 items-start justify-center overflow-hidden p-2 @container-size sm:p-3" {...props} />
+  return <div className="flex min-h-32 items-start justify-center overflow-hidden @container" {...props} />
 }
 
 function GalleryMessage(props: ComponentProps<'p'>) {
@@ -116,7 +95,7 @@ function GallerySheet({ aspect, ...props }: ComponentProps<'div'> & { aspect: nu
   return (
     <div
       className="@container relative max-w-full overflow-hidden rounded-lg bg-wall-bg"
-      style={{ aspectRatio: aspect, width: `min(100%, ${100 * aspect}cqh)` }}
+      style={{ aspectRatio: aspect, width: '100%' }}
       {...props}
     />
   )

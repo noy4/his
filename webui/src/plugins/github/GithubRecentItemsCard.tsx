@@ -9,9 +9,6 @@ import { fmtNum } from '@/lib/format'
 import { GithubItemCard, GithubItemCardGrid } from './GithubItemCard'
 import { GithubItemAvatar, RemovableChip } from './Github.components'
 import type { GithubModel } from './github.model'
-import { buttonSmIconGhost } from '@/components/ui/button'
-import GalleryIcon from '~icons/mdi/image-multiple-outline'
-import { GithubGalleryPanel } from './GithubGalleryPanel'
 
 export function GithubRecentItemsCard({ gh }: { gh: GithubModel }) {
   const { attach } = gh.sentinel
@@ -26,9 +23,6 @@ export function GithubRecentItemsCard({ gh }: { gh: GithubModel }) {
         <GithubItemsKindFilter gh={gh} />
         <span className="ml-auto" />
         <GithubItemsActiveFilter gh={gh} />
-        <button type="button" title="Open gallery panel" aria-label="Open gallery panel" aria-haspopup="dialog" className={buttonSmIconGhost} onClick={gh.gallery.dialog.open}>
-          <GalleryIcon className="size-3.5" />
-        </button>
         <ItemsViewToggle
           value={gh.view.value}
           onChange={(v) => gh.setView(v)}
@@ -46,7 +40,6 @@ export function GithubRecentItemsCard({ gh }: { gh: GithubModel }) {
         />
       ))}
       {hasMore && <LoadMoreSentinel ref={attach} />}
-      <GithubGalleryPanel gallery={gh.gallery} />
     </Card>
   )
 }
