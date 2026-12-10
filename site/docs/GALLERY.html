@@ -85,7 +85,7 @@
           <tr><td>Button label</td><td><code>Gallery</code> icon in the Recent Items toolbar</td></tr>
           <tr><td>Accessible name</td><td><code>Open gallery panel</code></td></tr>
           <tr><td>Panel name</td><td><code>Video gallery</code></td></tr>
-          <tr><td>Code</td><td><code>wallOpen</code> · <code>wallLayout</code> · <code>YoutubeThumbWall</code></td></tr>
+          <tr><td>Code</td><td><code>YoutubeGalleryModel</code> · <code>YoutubeGalleryPanel</code></td></tr>
         </tbody>
       </table>
     </div>
@@ -160,7 +160,9 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
       </table>
     </div>
 
-<pre>┌─ Video gallery · 2026 (2,400 videos) ─ 1,240/2,400 ── [Group] [Save] [×]
+<pre>┌─ Video gallery ── [Group] [Save] [×]
+│
+│  2026 (2,400 videos)
 │
 │  Jan (200)        Feb (200)        Mar (200)        Apr (200)
 │  ▣ ▣ ▣ ▣ ▣ ▣ ▣    ▣ ▣ ▣ ▣ ▣ ▣ ▣    ▣ ▣ ▣ ▣ ▣ ▣ ▣    ▣ ▣ ▣ ▣ ▣ ▣ ▣
@@ -184,7 +186,7 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
     </ul>
 
     <p>
-      Grouping is a layout of the same sheet, so the item count, the fetch and the cache are unchanged. Toggling it restarts the fill only because positions change; thumbnails come back from the HTTP cache.
+      Grouping changes the layout without fetching the video list again. Toggling it restarts the thumbnail requests and drawing; the browser may serve repeat requests from its HTTP cache.
     </p>
   </section>
 
@@ -192,7 +194,7 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
   <section>
     <h2><iconify-icon icon="mdi:cloud-download-outline" width="24"></iconify-icon>Fetch</h2>
     <p class="section-desc">
-      The grid is drawn from the item list; thumbnails fill in behind it.
+      The sheet is drawn from the item list; thumbnails appear as requests finish. Empty cells have no placeholder while loading.
     </p>
 
     <div class="table-wrap">
@@ -222,14 +224,14 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
     </div>
 
     <ul class="list">
-      <li><iconify-icon icon="mdi:memory"></iconify-icon><strong>Order:</strong> left to right, top to bottom. Each finished batch is painted immediately.</li>
-      <li><iconify-icon icon="mdi:speedometer"></iconify-icon><strong>Concurrency:</strong> 8 requests. On <code>429</code> / <code>403</code> drop to 4 and double the delay. Three failures in a row stop the run.</li>
-      <li><iconify-icon icon="mdi:close-circle-outline"></iconify-icon><strong>Closing</strong> aborts the run; finished tiles stay on the sheet for the rest of the session.</li>
+      <li><iconify-icon icon="mdi:memory"></iconify-icon><strong>Order:</strong> requests follow the item order; thumbnails are painted as they finish. With the filter enabled, successful thumbnails are packed in completion order within each group.</li>
+      <li><iconify-icon icon="mdi:speedometer"></iconify-icon><strong>Concurrency:</strong> up to 8 requests. Failed thumbnails are skipped, or shown as placeholders when the filter is off.</li>
+      <li><iconify-icon icon="mdi:close-circle-outline"></iconify-icon><strong>Closing</strong> aborts the run. Reopening loads the list and redraws the sheet.</li>
       <li><iconify-icon icon="mdi:youtube"></iconify-icon><strong>Items</strong> come from <code>youtube.search</code> paged until exhausted (local SQLite, cap 20,000).</li>
     </ul>
 
     <p>
-      17MB is not the problem; 6,000 round trips are. That is why the shape appears before any image arrives and why the fill is allowed to stop early without an error state.
+      Thumbnail failures do not stop the remaining requests. A drawing error is reported separately.
     </p>
   </section>
 
@@ -248,13 +250,13 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
         <tbody>
           <tr><td>Persistent cache</td><td>Not built. IndexedDB would add eviction, quota and Safari's 7-day deletion for a screen that is opened rarely.</td></tr>
           <tr><td>Memory cache</td><td>Not built yet. Add only when a period is opened repeatedly within one session.</td></tr>
-          <tr><td>Browser HTTP cache</td><td>Used as-is. <code>i.ytimg.com</code> sends <code>cache-control: public, max-age=7200</code> (measured), so reopening within two hours costs nothing.</td></tr>
+          <tr><td>Browser HTTP cache</td><td>Used as-is; repeat requests may be served from the browser cache, subject to its policy and the response headers.</td></tr>
         </tbody>
       </table>
     </div>
 
     <p>
-      Revisit when a period is opened more than three times a week. Until then the browser cache covers the repeat case.
+      Revisit a dedicated cache if repeated requests become a problem.
     </p>
 
     <p>
@@ -266,7 +268,9 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
   <section>
     <h2><iconify-icon icon="mdi:monitor-dashboard" width="24"></iconify-icon>Screen</h2>
 
-<pre>┌─ Video gallery · All time (6,012 videos) ─ 4,120/6,012 ── [Save] [×]
+<pre>┌─ Video gallery ── [Save] [×]
+│
+│   All time (6,012 videos)
 │
 │   ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣   ← sheet scaled to fit, no scroll
 │   ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣ ▣
@@ -280,9 +284,9 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
           <tr><th>Element</th><th>Behavior</th></tr>
         </thead>
         <tbody>
-          <tr><td>Header</td><td>Screen name · period (count). While a canvas sheet fills, the count becomes <code>done / total</code>.</td></tr>
+          <tr><td>Header</td><td><code>Video gallery</code> only. The period and count appear in the sheet title.</td></tr>
           <tr><td>Group toggle</td><td>Calendar icon in the header. Splits the sheet into groups by day, month, or year; see Grouping.</td></tr>
-          <tr><td>Available thumbnails toggle</td><td>On by default. The enabled filter packs successful thumbnails within each group, and cells without a thumbnail are dropped, tail included. Dates and watched-video counts stay in place. Switching the filter reuses the loaded sheet.</td></tr>
+          <tr><td>Available thumbnails toggle</td><td>On by default. The enabled filter packs successful thumbnails within each group, and cells without a thumbnail are dropped, tail included. Dates and watched-video counts stay in place. Switching the filter redraws the sheet and requests thumbnails again; the browser cache may satisfy those requests.</td></tr>
           <tr><td>Sheet</td><td>A fixed-size canvas scaled by CSS. Tiles provide individual keyboard-focusable video links. The filtered preview draws at the size of the displayed sheet.</td></tr>
           <tr><td>Padding</td><td>12px desktop · 8px mobile, so the sheet never touches the edges.</td></tr>
           <tr><td>Hover / click</td><td>Tiles show a hover and focus highlight and open their video in a new tab, regardless of their on-screen size. Links appear as tiles are drawn, including missing-thumbnail placeholders when the filter is off.</td></tr>
@@ -327,14 +331,24 @@ all     his-youtube-all-2026-12.jpg</pre>
           <tr><th>State</th><th>Screen</th></tr>
         </thead>
         <tbody>
-          <tr><td>Opening</td><td>Background at final size, count in the header; failed thumbnails are marked only after loading fails when the filter is off.</td></tr>
-          <tr><td>Filling</td><td>Tiles appear from the top left; header shows <code>1,240 / 6,012</code>.</td></tr>
-          <tr><td>Stopped</td><td>After three consecutive failures: <code>1,240 / 6,012 · stopped</code>. Loaded tiles stay.</td></tr>
-          <tr><td>Complete</td><td>Progress disappears, header shows the period total.</td></tr>
-          <tr><td>Empty</td><td>A grouped Month or Year shows every calendar position with zero counts. Other views show <code>No videos in this period</code>.</td></tr>
+          <tr><td>Opening</td><td>Show a loading message while the video list is fetched.</td></tr>
+          <tr><td>Filling</td><td>Draw thumbnails as they finish; failed thumbnails are marked only when the filter is off. No progress count is shown.</td></tr>
+          <tr><td>Complete</td><td>The sheet title shows the period and video count; the panel header remains <code>Video gallery</code>.</td></tr>
+          <tr><td>Empty</td><td>Show the selected period in the empty message, for example <code>No videos in Dec 2026.</code></td></tr>
+          <tr><td>Error</td><td>Show a message if the video list cannot be loaded or the gallery cannot be drawn.</td></tr>
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section>
+    <h2><iconify-icon icon="mdi:pause-circle-outline" width="24"></iconify-icon>Deferred</h2>
+    <ul class="list">
+      <li><strong>Progress:</strong> a completed / total count and stopped indicator are not implemented.</li>
+      <li><strong>Failure control:</strong> reducing concurrency and increasing delay on <code>429</code> / <code>403</code>, and stopping after three consecutive failures, are not implemented.</li>
+      <li><strong>Period:</strong> freezing the acquisition period is deferred.</li>
+      <li><strong>Thumbnail reuse:</strong> avoiding repeat requests when the filter changes is deferred.</li>
+    </ul>
   </section>
 
   <!-- NON-GOALS -->

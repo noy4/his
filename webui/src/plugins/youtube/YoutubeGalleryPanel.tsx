@@ -7,7 +7,6 @@ import DownloadIcon from '~icons/mdi/download-outline'
 import ImageCheckIcon from '~icons/mdi/image-check'
 import ImagesIcon from '~icons/mdi/image-multiple-outline'
 import type { YoutubeGalleryModel } from './youtube-gallery.model'
-import { videoCountLabel } from './youtube.labels'
 
 export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel }) {
   const titleId = useId()
@@ -19,14 +18,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
     <GalleryDialog ref={attach} aria-labelledby={titleId} onClose={gallery.handleClose}>
       <GalleryContent>
         <GalleryHeader>
-          <GalleryHeading>
-            <GalleryTitle id={titleId}>Video gallery</GalleryTitle>
-            <GallerySeparator />
-            <GalleryPeriod>{gallery.periodLabel.value}</GalleryPeriod>
-            {status === 'ready' && (
-              <GalleryCount>{videoCountLabel(items.length)}</GalleryCount>
-            )}
-          </GalleryHeading>
+          <GalleryTitle id={titleId}>Video gallery</GalleryTitle>
           <GalleryActions>
             <GalleryAvailableToggle pressed={gallery.availableOnly.value} onClick={gallery.toggleAvailable} />
             <GalleryGroupToggle pressed={gallery.grouped.value} onClick={gallery.toggleGrouped} />
@@ -39,7 +31,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
           {status === 'error' && <GalleryMessage>Could not load videos.</GalleryMessage>}
           {status === 'draw-error' && <GalleryMessage>Could not draw gallery.</GalleryMessage>}
           {status === 'ready' && (items.length === 0
-            ? <GalleryMessage>No videos in this period.</GalleryMessage>
+            ? <GalleryMessage>No videos in {gallery.periodLabel.value}.</GalleryMessage>
             : <GalleryGrid gallery={gallery} />)}
         </GalleryViewport>
       </GalleryContent>
@@ -93,24 +85,8 @@ function GalleryHeader(props: ComponentProps<'header'>) {
   return <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1" {...props} />
 }
 
-function GalleryHeading(props: ComponentProps<'div'>) {
-  return <div className="flex items-baseline gap-2" {...props} />
-}
-
 function GalleryTitle(props: ComponentProps<'h2'>) {
   return <h2 className="text-xs font-semibold tracking-wide text-muted" {...props} />
-}
-
-function GallerySeparator() {
-  return <span aria-hidden="true" className="text-xs text-muted">·</span>
-}
-
-function GalleryPeriod(props: ComponentProps<'span'>) {
-  return <span className="text-xs text-muted" {...props} />
-}
-
-function GalleryCount(props: ComponentProps<'span'>) {
-  return <span className="text-xs text-muted" {...props} />
 }
 
 function GalleryActions(props: ComponentProps<'div'>) {
