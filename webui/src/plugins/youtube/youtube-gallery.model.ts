@@ -3,7 +3,7 @@ import dayjs from 'dayjs'
 import type { HistoryItem, SearchPage } from '@his/core'
 import type { PeriodModel } from '@/lib/period/period.model'
 import { YoutubeWallModel } from './youtube-wall.model'
-import { GalleryDialogModel } from './gallery-dialog.model'
+import { DialogModel } from '@/lib/dialog.model'
 
 type GalleryStatus = 'loading' | 'ready' | 'error' | 'draw-error'
 type GalleryPage = (cursor?: string) => Promise<SearchPage>
@@ -13,7 +13,7 @@ interface YoutubeGalleryOptions {
 }
 
 export class YoutubeGalleryModel {
-  readonly dialog = new GalleryDialogModel({
+  readonly dialog = new DialogModel({
     onOpen: () => { this.#load() },
     onClose: () => { this.#cancel() },
   })

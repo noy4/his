@@ -1,6 +1,7 @@
 import { effect, signal } from '@preact/signals-react'
+import type { MouseEvent } from 'react'
 
-export class GalleryDialogModel {
+export class DialogModel {
   readonly isOpen = signal(false)
   readonly #element = signal<HTMLDialogElement | null>(null)
   readonly #onOpen: () => void
@@ -30,6 +31,13 @@ export class GalleryDialogModel {
   handleClose = (): void => {
     const element = this.#element.value
     if (element && !element.open) this.close()
+  }
+
+  handleBackdrop = (event: MouseEvent<HTMLDialogElement>): void => {
+    const element = event.currentTarget
+    if (event.target !== element) return
+    const { left, right, top, bottom } = element.getBoundingClientRect()
+    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) this.close()
   }
 
   subscribe(): () => void {

@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type MouseEvent } from 'react'
+import { useId, type ComponentProps } from 'react'
 import { buttonSmIconGhost } from '@/components/ui/button'
 import { ToggleButton } from '@/components/ui/toggle-button'
 import CalendarIcon from '~icons/mdi/calendar-month-outline'
@@ -15,7 +15,12 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
   const items = gallery.items.value
 
   return (
-    <GalleryDialog ref={attach} aria-labelledby={titleId} onClose={gallery.dialog.handleClose}>
+    <GalleryDialog
+      ref={attach}
+      aria-labelledby={titleId}
+      onClose={gallery.dialog.handleClose}
+      onClick={gallery.dialog.handleBackdrop}
+    >
       <GalleryContent>
         <GalleryHeader>
           <GalleryTitle id={titleId}>Video gallery</GalleryTitle>
@@ -57,22 +62,10 @@ export function YoutubeGalleryTrigger(props: ComponentProps<'button'>) {
 }
 
 function GalleryDialog(props: ComponentProps<'dialog'>) {
-  function handleClick(event: MouseEvent<HTMLDialogElement>) {
-    const dialog = event.currentTarget
-    if (event.target !== dialog) return
-
-    const { left, right, top, bottom } = dialog.getBoundingClientRect()
-    const { clientX, clientY } = event
-    if (clientX < left || clientX >= right || clientY < top || clientY >= bottom) {
-      dialog.close()
-    }
-  }
-
   return (
     <dialog
       className="fixed inset-0 m-auto h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-h-none max-w-none overflow-hidden rounded-lg border bg-bg-2 text-text shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm motion-safe:transition-opacity motion-safe:duration-100 motion-safe:ease-out motion-safe:starting:open:opacity-0 sm:h-[calc(100%-2rem)] sm:w-[calc(100%-2rem)]"
       {...props}
-      onClick={handleClick}
     />
   )
 }
