@@ -1,34 +1,25 @@
-import { useId, type ComponentProps } from 'react'
+import type { ComponentProps } from 'react'
 import { buttonSmIconGhost } from '@/components/ui/button'
 import { ToggleButton } from '@/components/ui/toggle-button'
 import CalendarIcon from '~icons/mdi/calendar-month-outline'
-import CloseIcon from '~icons/mdi/close'
 import DownloadIcon from '~icons/mdi/download-outline'
 import ImageCheckIcon from '~icons/mdi/image-check'
-import ImagesIcon from '~icons/mdi/image-multiple-outline'
+import { Card } from '@/components/ui/card'
 import type { YoutubeGalleryModel } from './youtube-gallery.model'
 
 export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel }) {
-  const titleId = useId()
-  const { attach } = gallery.dialog
   const status = gallery.status.value
   const items = gallery.items.value
 
   return (
-    <GalleryDialog
-      ref={attach}
-      aria-labelledby={titleId}
-      onClose={gallery.dialog.handleClose}
-      onClick={gallery.dialog.handleBackdrop}
-    >
+    <Card className="mt-4">
       <GalleryContent>
         <GalleryHeader>
-          <GalleryTitle id={titleId}>Video gallery</GalleryTitle>
+          <GalleryTitle>Video gallery</GalleryTitle>
           <GalleryActions>
             <GalleryAvailableToggle pressed={gallery.availableOnly.value} onClick={gallery.toggleAvailable} />
             <GalleryGroupToggle pressed={gallery.grouped.value} onClick={gallery.toggleGrouped} />
             <GallerySave disabled={!gallery.wall.canSave.value} onClick={gallery.wall.save} />
-            <GalleryClose onClick={gallery.dialog.close} />
           </GalleryActions>
         </GalleryHeader>
         <GalleryViewport>
@@ -40,42 +31,18 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
             : <GalleryGrid gallery={gallery} />)}
         </GalleryViewport>
       </GalleryContent>
-    </GalleryDialog>
+    </Card>
   )
 }
 
 // --- components ---
-
-export function YoutubeGalleryTrigger(props: ComponentProps<'button'>) {
-  return (
-    <button
-      type="button"
-      title="Open gallery panel"
-      aria-label="Open gallery panel"
-      aria-haspopup="dialog"
-      className={buttonSmIconGhost}
-      {...props}
-    >
-      <ImagesIcon className="size-3.5" />
-    </button>
-  )
-}
-
-function GalleryDialog(props: ComponentProps<'dialog'>) {
-  return (
-    <dialog
-      className="fixed inset-0 m-auto h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-h-none max-w-none overflow-hidden rounded-lg border bg-bg-2 text-text shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm motion-safe:transition-opacity motion-safe:duration-100 motion-safe:ease-out motion-safe:starting:open:opacity-0 sm:h-[calc(100%-2rem)] sm:w-[calc(100%-2rem)]"
-      {...props}
-    />
-  )
-}
 
 function GalleryContent(props: ComponentProps<'div'>) {
   return <div className="flex h-full flex-col" {...props} />
 }
 
 function GalleryHeader(props: ComponentProps<'header'>) {
-  return <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1" {...props} />
+  return <header className="flex shrink-0 items-center justify-between gap-3 pb-3" {...props} />
 }
 
 function GalleryTitle(props: ComponentProps<'h2'>) {
@@ -116,16 +83,8 @@ function GallerySave(props: ComponentProps<'button'>) {
   )
 }
 
-function GalleryClose(props: ComponentProps<'button'>) {
-  return (
-    <button type="button" aria-label="Close gallery panel" className={buttonSmIconGhost} {...props}>
-      <CloseIcon className="size-4.5" />
-    </button>
-  )
-}
-
 function GalleryViewport(props: ComponentProps<'div'>) {
-  return <div className="flex min-h-0 flex-1 items-start justify-center p-2 @container-size sm:p-3" {...props} />
+  return <div className="flex min-h-32 items-start justify-center overflow-hidden @container" {...props} />
 }
 
 function GalleryMessage(props: ComponentProps<'p'>) {
@@ -142,7 +101,7 @@ function GalleryGrid({ gallery }: { gallery: YoutubeGalleryModel }) {
   const aspect = layout.width / layout.height
 
   return (
-    <div className="relative overflow-hidden rounded-lg" style={{ aspectRatio: aspect, width: `min(100%, ${100 * aspect}cqh)` }}>
+    <div className="relative w-full overflow-hidden rounded-lg" style={{ aspectRatio: aspect }}>
       <canvas ref={attachCanvas} role="img" aria-label="Video thumbnail grid" className="block h-auto w-full" />
       {tiles.map((tile) => (
         <a

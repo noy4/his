@@ -8,7 +8,6 @@ import { groupItemsByDate } from '@/components/view/group-items'
 import { ToggleButton } from '@/components/ui/toggle-button'
 import { fmtNum } from '@/lib/format'
 import CalendarIcon from '~icons/mdi/calendar-month-outline'
-import { YoutubeGalleryPanel, YoutubeGalleryTrigger } from './YoutubeGalleryPanel'
 import { YoutubeItemCard, YoutubeItemCardGrid } from './YoutubeItemCard'
 import { YoutubeItemAvatar } from './Youtube.components'
 import { YOUTUBE_KIND_LABELS } from './youtube.labels'
@@ -28,7 +27,6 @@ export function YoutubeRecentItemsCard({ yt }: { yt: YoutubeModel }) {
       <ItemsToolbarRoot>
         <YoutubeItemsKindFilter yt={yt} />
         <span className="ml-auto" />
-        <YoutubeGalleryTrigger onClick={yt.gallery.dialog.open} />
         <ToggleButton
           title="Group by date"
           aria-label="Group by date"
@@ -42,7 +40,6 @@ export function YoutubeRecentItemsCard({ yt }: { yt: YoutubeModel }) {
           onChange={(v) => yt.setView(v)}
         />
       </ItemsToolbarRoot>
-      <YoutubeGalleryPanel gallery={yt.gallery} />
 
       {visits.length === 0 && <EmptyMessage text="No items" />}
 

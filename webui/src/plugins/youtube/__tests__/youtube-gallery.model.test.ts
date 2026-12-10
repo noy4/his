@@ -13,7 +13,7 @@ function deferred() {
 }
 
 function setup() {
-  const model = new YoutubeGalleryModel({ period: new PeriodModel({ onChange: () => {} }), fetchPage: vi.fn() })
+  const model = new YoutubeGalleryModel({ period: new PeriodModel({ onChange: () => {} }), fetchPages: () => () => new Promise(() => {}) })
   const dispose = model.subscribe()
   model.wall.attachCanvas({ width: 0, height: 0 } as HTMLCanvasElement)
   batch(() => {
@@ -65,39 +65,49 @@ test('switching modes aborts the old drawing and ignores its completion', async 
   dispose()
 })
 
-test('closing aborts an active drawing and ignores its failure', async () => {
+test('unsubscribing aborts an active drawing and ignores its failure', async () => {
   const fill = deferred()
   vi.mocked(fillFlatWall).mockReturnValue(fill.promise)
   const { model, dispose } = setup()
   const signal = vi.mocked(fillFlatWall).mock.calls[0][3].signal
-  model.dialog.open()
-  model.dialog.close()
+  dispose()
   expect(signal.aborted).toBe(true)
   fill.reject(new Error('late failure'))
   await fill.promise.catch(() => {})
   expect(model.status.value).toBe(null)
   expect(model.wall.canSave.value).toBe(false)
-  dispose()
 })
 
-test('closing the dialog ignores an in-flight video list', async () => {
-  const pending = Promise.withResolvers<Awaited<ReturnType<ConstructorParameters<typeof YoutubeGalleryModel>[0]['fetchPage']>>>()
-  const model = new YoutubeGalleryModel({ period: new PeriodModel({ onChange: () => {} }), fetchPage: () => pending.promise })
-  const element = {
-    open: false,
-    showModal() { this.open = true },
-    close() { this.open = false },
-  }
-  model.dialog.attach(element as HTMLDialogElement)
+test('unsubscribing ignores an in-flight video list', async () => {
+  const pending = Promise.withResolvers<{ items: []; nextCursor: null }>()
+  const model = new YoutubeGalleryModel({ period: new PeriodModel({ onChange: () => {} }), fetchPages: () => () => pending.promise })
   const dispose = model.subscribe()
-  model.dialog.open()
   expect(model.status.value).toBe('loading')
-  element.open = false
-  model.dialog.handleClose()
+  dispose()
   pending.resolve({ items: [], nextCursor: null })
   await pending.promise
   await Promise.resolve()
   expect(model.status.value).toBe(null)
   expect(model.items.value).toEqual([])
+})
+
+test('changing the period reloads and ignores stale results', async () => {
+  const period = new PeriodModel({ onChange: () => {} })
+  const pending = Promise.withResolvers<{ items: []; nextCursor: null }>()
+  const fetchPage = vi.fn().mockReturnValueOnce(pending.promise).mockResolvedValue({ items: [], nextCursor: null })
+  const model = new YoutubeGalleryModel({ period, fetchPages: () => {
+    const scope = period.scope
+    return (cursor) => fetchPage(cursor, scope)
+  } })
+  const dispose = model.subscribe()
+  period.shiftMonth(-1)
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(fetchPage).toHaveBeenCalledTimes(2)
+  expect(model.status.value).toBe('ready')
+  pending.resolve({ items: [], nextCursor: null })
+  await pending.promise
+  await Promise.resolve()
+  expect(model.status.value).toBe('ready')
   dispose()
 })

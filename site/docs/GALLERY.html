@@ -73,7 +73,7 @@
   <section>
     <h2><iconify-icon icon="mdi:cursor-default-click-outline" width="24"></iconify-icon>Entry point</h2>
     <p class="section-desc">
-      An operation, not a third view mode.
+      A permanent card above Recent Items, independent of its list / card view.
     </p>
 
     <div class="table-wrap">
@@ -82,16 +82,15 @@
           <tr><th>Layer</th><th>Name</th></tr>
         </thead>
         <tbody>
-          <tr><td>Button label</td><td><code>Gallery</code> icon in the Recent Items toolbar</td></tr>
-          <tr><td>Accessible name</td><td><code>Open gallery panel</code></td></tr>
-          <tr><td>Panel name</td><td><code>Video gallery</code></td></tr>
+          <tr><td>Location</td><td>Above Recent Items</td></tr>
+          <tr><td>Card name</td><td><code>Video gallery</code></td></tr>
           <tr><td>Code</td><td><code>YoutubeGalleryModel</code> · <code>YoutubeGalleryPanel</code></td></tr>
         </tbody>
       </table>
     </div>
 
     <p>
-      The button sits next to the list / card toggle but is not part of it. Toggling a view changes the page and persists; the gallery opens over it and closes back to whatever was there. Keeping these separate avoids a fourth state to remember (which view was active, whether the gallery was open, what a reload restores).
+      The gallery is always visible and remains independent of the list / card toggle. Changing the period reloads its videos.
     </p>
   </section>
 
@@ -226,7 +225,7 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
     <ul class="list">
       <li><iconify-icon icon="mdi:memory"></iconify-icon><strong>Order:</strong> requests follow the item order; thumbnails are painted as they finish. With the filter enabled, successful thumbnails are packed in completion order within each group.</li>
       <li><iconify-icon icon="mdi:speedometer"></iconify-icon><strong>Concurrency:</strong> up to 8 requests. Failed thumbnails are skipped, or shown as placeholders when the filter is off.</li>
-      <li><iconify-icon icon="mdi:close-circle-outline"></iconify-icon><strong>Closing</strong> aborts the run. Reopening loads the list and redraws the sheet.</li>
+      <li><iconify-icon icon="mdi:close-circle-outline"></iconify-icon><strong>Changing period or leaving the view</strong> aborts the current run. A new period loads its own list and redraws the sheet.</li>
       <li><iconify-icon icon="mdi:youtube"></iconify-icon><strong>Items</strong> come from <code>youtube.search</code> paged until exhausted (local SQLite, cap 20,000).</li>
     </ul>
 
@@ -260,7 +259,7 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
     </p>
 
     <p>
-      During development, keep DevTools <code>Disable cache</code> unchecked. With it on, every reopen refetches the whole period.
+      During development, keep DevTools <code>Disable cache</code> unchecked. With it on, each reload refetches the thumbnails.
     </p>
   </section>
 
@@ -291,7 +290,6 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
           <tr><td>Padding</td><td>12px desktop · 8px mobile, so the sheet never touches the edges.</td></tr>
           <tr><td>Hover / click</td><td>Tiles show a hover and focus highlight and open their video in a new tab, regardless of their on-screen size. Links appear as tiles are drawn, including missing-thumbnail placeholders when the filter is off.</td></tr>
           <tr><td>Save</td><td>Writes the same sheet, including any active thumbnail filter. Disabled while empty or waiting for filtered thumbnails.</td></tr>
-          <tr><td>Close</td><td>Returns to the underlying page state.</td></tr>
         </tbody>
       </table>
     </div>
@@ -369,7 +367,6 @@ all     his-youtube-all-2026-12.jpg</pre>
     <h2><iconify-icon icon="mdi:block-helper" width="24"></iconify-icon>Non-goals</h2>
     <ul class="list">
       <li><iconify-icon icon="mdi:close"></iconify-icon><strong>Persistent cache</strong> — see Cache.</li>
-      <li><iconify-icon icon="mdi:close"></iconify-icon><strong>Inline card</strong> above Recent Items — the page column is too narrow for a 16:9 sheet.</li>
       <li><iconify-icon icon="mdi:close"></iconify-icon><strong>ZIP per month</strong> — one sheet per period is enough.</li>
       <li><iconify-icon icon="mdi:close"></iconify-icon><strong>Two-pass resolution</strong> — average colour first, thumbnails later.</li>
     </ul>

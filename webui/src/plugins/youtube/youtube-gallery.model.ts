@@ -1,22 +1,17 @@
-import { batch, computed, signal } from '@preact/signals-react'
+import { batch, computed, effect, signal } from '@preact/signals-react'
 import dayjs from 'dayjs'
 import type { HistoryItem, SearchPage } from '@his/core'
 import type { PeriodModel } from '@/lib/period/period.model'
 import { YoutubeWallModel } from './youtube-wall.model'
-import { DialogModel } from '@/lib/dialog.model'
 
 type GalleryStatus = 'loading' | 'ready' | 'error' | 'draw-error'
 type GalleryPage = (cursor?: string) => Promise<SearchPage>
 interface YoutubeGalleryOptions {
-  fetchPage: GalleryPage
+  fetchPages: () => GalleryPage
   period: PeriodModel
 }
 
 export class YoutubeGalleryModel {
-  readonly dialog = new DialogModel({
-    onOpen: () => { this.#load() },
-    onClose: () => { this.#cancel() },
-  })
   readonly grouped = signal(false)
   readonly availableOnly = signal(true)
   readonly status = signal<GalleryStatus | null>(null)
@@ -28,12 +23,12 @@ export class YoutubeGalleryModel {
     return 'All time'
   })
   readonly wall: YoutubeWallModel
-  readonly #fetchPage: GalleryPage
+  readonly #fetchPages: () => GalleryPage
   readonly #period: PeriodModel
   #request: AbortController | null = null
 
-  constructor({ fetchPage, period }: YoutubeGalleryOptions) {
-    this.#fetchPage = fetchPage
+  constructor({ fetchPages, period }: YoutubeGalleryOptions) {
+    this.#fetchPages = fetchPages
     this.#period = period
     this.wall = new YoutubeWallModel(this, period)
   }
@@ -48,11 +43,12 @@ export class YoutubeGalleryModel {
 
   subscribe(): () => void {
     const disposers = [
-      this.dialog.subscribe(),
+      effect(() => { this.#load() }),
       this.wall.subscribe(),
     ]
     return () => {
       disposers.reverse().forEach((fn) => fn())
+      this.#cancel()
     }
   }
 
@@ -66,6 +62,7 @@ export class YoutubeGalleryModel {
   }
 
   async #load(): Promise<void> {
+    const fetchPage = this.#fetchPages()
     this.#request?.abort()
     const request = new AbortController()
     this.#request = request
@@ -75,7 +72,7 @@ export class YoutubeGalleryModel {
     })
 
     try {
-      const items = await this.#fetchItems(request.signal)
+      const items = await this.#fetchItems(request.signal, fetchPage)
       if (request.signal.aborted) return
       batch(() => {
         this.status.value = 'ready'
@@ -88,13 +85,13 @@ export class YoutubeGalleryModel {
     }
   }
 
-  async #fetchItems(signal: AbortSignal): Promise<HistoryItem[]> {
+  async #fetchItems(signal: AbortSignal, fetchPage: GalleryPage): Promise<HistoryItem[]> {
     const items: HistoryItem[] = []
     let cursor: string | undefined
 
     while (true) {
       signal.throwIfAborted()
-      const page = await this.#fetchPage(cursor)
+      const page = await fetchPage(cursor)
       items.push(...page.items)
       if (page.nextCursor === null) break
       cursor = page.nextCursor

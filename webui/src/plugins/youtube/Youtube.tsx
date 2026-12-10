@@ -16,6 +16,7 @@ import { RANK_MEDALS, RANK_MEDAL_COLORS } from '@/components/view/rank-medals'
 import { YoutubeDailyVisitsCard } from './YoutubeDailyVisitsCard'
 import { YoutubeItemAvatar } from './Youtube.components'
 import { YoutubeRecentItemsCard } from './YoutubeRecentItemsCard'
+import { YoutubeGalleryPanel } from './YoutubeGalleryPanel'
 import { YoutubeSkeleton } from './YoutubeSkeleton'
 import { YoutubeModel } from './youtube.model'
 
@@ -37,6 +38,7 @@ export function Youtube({ app }: { app: ViewContext }) {
         <YoutubeDailyVisitsCard yt={yt} />
         {!monthly && <TopVideosCard yt={yt} />}
       </StatsContentRoot>
+      <YoutubeGalleryPanel gallery={yt.gallery} />
       <YoutubeRecentItemsCard yt={yt} />
     </ViewRoot>
   )
