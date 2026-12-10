@@ -11,7 +11,9 @@ export class GithubGalleryModel {
   readonly entries = computed(() => galleryEntries(this.items.value))
   readonly layout = computed(() => this.entries.value.length ? githubGalleryLayout(this.entries.value.length) : null)
   readonly groupedLayout = computed(() => githubGroupedGalleryLayout(this.entries.value, {
-    mode: this.period.mode.value, month: this.period.monthKey.value, year: this.period.yearKey.value,
+    mode: this.period.mode.value,
+    month: this.period.monthKey.value,
+    year: this.period.yearKey.value,
   }))
   readonly period: PeriodModel
   readonly dialog = new DialogModel({
