@@ -169,18 +169,32 @@ function GalleryMessage(props: ComponentProps<'p'>) {
 function GalleryGrid({ gallery }: { gallery: YoutubeGalleryModel }) {
   const { attachCanvas } = gallery
   const layout = gallery.layout.value
-
-  if (!layout) return <GalleryMessage>There are too many videos to display in one sheet.</GalleryMessage>
+  const tiles = gallery.tiles.value
+  if (!layout)
+    return <GalleryMessage>There are too many videos to display in one sheet.</GalleryMessage>
 
   const aspect = layout.width / layout.height
 
   return (
-    <canvas
-      ref={attachCanvas}
-      role="img"
-      aria-label="Video thumbnail grid"
-      className="h-auto"
-      style={{ aspectRatio: aspect, width: `min(100%, ${100 * aspect}cqh)` }}
-    />
+    <div className="relative" style={{ aspectRatio: aspect, width: `min(100%, ${100 * aspect}cqh)` }}>
+      <canvas ref={attachCanvas} role="img" aria-label="Video thumbnail grid" className="block h-auto w-full" />
+      {tiles.map((tile) => (
+        <a
+          key={`${tile.x},${tile.y}`}
+          href={tile.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={tile.title || 'Open video on YouTube'}
+          title={tile.title || 'Open video on YouTube'}
+          className="absolute rounded-sm hover:bg-black/25 hover:ring-2 hover:ring-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          style={{
+            left: `${100 * tile.x / layout.width}%`,
+            top: `${100 * tile.y / layout.height}%`,
+            width: `${100 * tile.width / layout.width}%`,
+            height: `${100 * tile.height / layout.height}%`,
+          }}
+        />
+      ))}
+    </div>
   )
 }

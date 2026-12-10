@@ -121,3 +121,22 @@ test.each(['flat', 'grouped'] as const)('%s limits concurrent requests and stops
   expect(fetchMock).toHaveBeenCalledTimes(8)
   expect(context.fillRect).toHaveBeenCalledTimes(1)
 })
+
+test.each(['flat', 'grouped'] as const)('%s reports actual tile links after drawing, including missing tiles only when visible', async (kind) => {
+  const { canvas, context } = setup()
+  const bitmap = { width: 100, height: 100, close: vi.fn() }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: !url.includes('/missing/'), blob: async () => ({}) })))
+  vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap))
+  for (const availableOnly of [true, false]) {
+    const onTile = vi.fn()
+    context.drawImage.mockClear()
+    const opts = { title: '', signal: new AbortController().signal, availableOnly, onTile }
+    if (kind === 'flat') await fillFlatWall(canvas, items, flatWallLayout(items.length), opts)
+    else await fillGroupedWall(canvas, groupedWallLayout([{ label: '1', items }], period), opts)
+    expect(onTile).toHaveBeenCalledTimes(availableOnly ? 2 : 3)
+    const links = onTile.mock.calls.map(([tile]) => tile)
+    expect(links.map((tile) => tile.url).sort()).toEqual((availableOnly ? ['first', 'last'] : ['first', 'last', 'missing']).map((id) => `https://www.youtube.com/watch?v=${id}`))
+    const drawnLinks = links.filter((tile) => !tile.url.endsWith('missing'))
+    expect(drawnLinks.map((tile) => [tile.x, tile.y])).toEqual(context.drawImage.mock.calls.map((call) => call.slice(5, 7)))
+  }
+})

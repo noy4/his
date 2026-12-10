@@ -283,9 +283,9 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
           <tr><td>Header</td><td>Screen name · period · count. While a canvas sheet fills, the count becomes <code>done / total</code>.</td></tr>
           <tr><td>Group toggle</td><td>Calendar icon in the header. Splits the sheet into groups by day, month, or year; see Grouping.</td></tr>
           <tr><td>Available thumbnails toggle</td><td>On by default. The enabled filter packs successful thumbnails within each group, and cells without a thumbnail are dropped, tail included. Dates and watched-video counts stay in place. Switching the filter reuses the loaded sheet.</td></tr>
-          <tr><td>Sheet</td><td>A fixed-size canvas scaled by CSS. Small sheets also provide individual keyboard-focusable video links. The filtered preview draws at the size of the displayed sheet.</td></tr>
+          <tr><td>Sheet</td><td>A fixed-size canvas scaled by CSS. Tiles provide individual keyboard-focusable video links. The filtered preview draws at the size of the displayed sheet.</td></tr>
           <tr><td>Padding</td><td>12px desktop · 8px mobile, so the sheet never touches the edges.</td></tr>
-          <tr><td>Hover / click</td><td>Enabled only when a tile is 24px or wider on screen. Below that the sheet is display-only.</td></tr>
+          <tr><td>Hover / click</td><td>Tiles show a hover and focus highlight and open their video in a new tab, regardless of their on-screen size. Links appear as tiles are drawn, including missing-thumbnail placeholders when the filter is off.</td></tr>
           <tr><td>Save</td><td>Writes the same sheet, including any active thumbnail filter. Disabled while empty or waiting for filtered thumbnails.</td></tr>
           <tr><td>Close</td><td>Returns to the underlying page state.</td></tr>
         </tbody>

@@ -6,7 +6,7 @@ import type { PeriodModel } from '@/lib/period/period.model'
 import { flatWallLayout, wallFormat, type WallLayout } from './thumb-wall-image'
 import { periodGroups, groupedWallLayout, type GalleryPeriod, type GroupedWallLayout } from './wall-groups'
 import { downloadCanvas, wallFileName } from './wall-export'
-import { fillFlatWall, fillGroupedWall } from './wall-tiles'
+import { fillFlatWall, fillGroupedWall, type WallTile } from './wall-tiles'
 
 type GalleryStatus = 'loading' | 'ready' | 'error' | 'draw-error'
 type GalleryPage = (cursor?: string) => Promise<SearchPage>
@@ -49,6 +49,7 @@ export class YoutubeGalleryModel {
     if (mode === 'year') return this.#period.yearKey.value
     return 'All time'
   })
+  readonly tiles = signal<WallTile[]>([])
   readonly #progress = signal<FillProgress>({ drawn: 0, running: false })
   readonly canSave = computed(() => {
     if (this.status.value !== 'ready' || !this.#sheet.value) return false
@@ -138,9 +139,20 @@ export class YoutubeGalleryModel {
       const videos = count === 1 ? '1 video' : `${fmtNum(count)} videos`
       const title = `${this.periodLabel.value} · ${videos}`
       const controller = new AbortController()
+      const tiles: WallTile[] = []
+      let frame: number | null = null
+      this.tiles.value = []
+      const publish = () => {
+        frame = null
+        if (!controller.signal.aborted) this.tiles.value = [...tiles]
+      }
+      const onTile = (tile: WallTile) => {
+        tiles.push(tile)
+        if (frame === null) frame = requestAnimationFrame(publish)
+      }
       const fill = sheet.kind === 'grouped'
-        ? fillGroupedWall(canvas, sheet.layout, { availableOnly, title, signal: controller.signal })
-        : fillFlatWall(canvas, this.items.value, sheet.layout, { availableOnly, title, signal: controller.signal })
+        ? fillGroupedWall(canvas, sheet.layout, { availableOnly, title, signal: controller.signal, onTile })
+        : fillFlatWall(canvas, this.items.value, sheet.layout, { availableOnly, title, signal: controller.signal, onTile })
       this.#progress.value = { drawn: 0, running: true }
       fill.then(
         (drawn) => {
@@ -153,7 +165,11 @@ export class YoutubeGalleryModel {
           this.status.value = 'draw-error'
         },
       )
-      return () => controller.abort()
+      return () => {
+        controller.abort()
+        if (frame !== null) cancelAnimationFrame(frame)
+        this.tiles.value = []
+      }
     })
   }
 

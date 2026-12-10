@@ -12,7 +12,10 @@ type FillOptions = {
   title: string
   /** Aborting stops the workers; the returned promise still resolves with what was drawn. */
   signal: AbortSignal
+  onTile?: (tile: WallTile) => void
 }
+
+export type WallTile = { x: number; y: number; width: number; height: number; url: string; title: string }
 
 type Tile<Group> = { item: HistoryItem; index: number; group: Group }
 type Point = { x: number; y: number }
@@ -24,6 +27,7 @@ type TileFillOptions<Group> = {
   cell: string
   availableOnly: boolean
   signal: AbortSignal
+  onTile?: (tile: WallTile) => void
   tilePosition: (tile: Tile<Group>, index: number) => Point
 }
 
@@ -31,14 +35,14 @@ export async function fillFlatWall(
   canvas: HTMLCanvasElement,
   items: HistoryItem[],
   layout: WallLayout,
-  { availableOnly = false, title, signal }: FillOptions,
+  { availableOnly = false, title, signal, onTile }: FillOptions,
 ): Promise<number> {
   const { ctx, cell } = prepareSheet(canvas, layout.frame, title)
   const { cols, tileW, tileH, gap, frame } = layout
   const tiles = items.map((item, index) => ({ item, index, group: null }))
 
   return fillTiles(tiles, {
-    ctx, cell, tileW, tileH, availableOnly, signal,
+    ctx, cell, tileW, tileH, availableOnly, signal, onTile,
     tilePosition: (_tile, index) => ({
       x: frame.pad + (index % cols) * (tileW + gap),
       y: frame.pad + frame.titleH + Math.floor(index / cols) * (tileH + gap),
@@ -53,7 +57,7 @@ export async function fillFlatWall(
 export async function fillGroupedWall(
   canvas: HTMLCanvasElement,
   layout: GroupedWallLayout,
-  { availableOnly = false, title, signal }: FillOptions,
+  { availableOnly = false, title, signal, onTile }: FillOptions,
 ): Promise<number> {
   const { ctx, cell, muted } = prepareSheet(canvas, layout.frame, title)
   const { tileW, tileH, gap, labelH, labelSize, weekdaySize, weekdays, innerCols, blocks } = layout
@@ -80,7 +84,7 @@ export async function fillGroupedWall(
     group.items.map((item, index) => ({ item, index, group })),
   )
   return fillTiles(tiles, {
-    ctx, cell, tileW, tileH, availableOnly, signal,
+    ctx, cell, tileW, tileH, availableOnly, signal, onTile,
     tilePosition: ({ group }, index) => ({
       x: group.x + (index % innerCols) * (tileW + gap),
       y: group.y + labelH + Math.floor(index / innerCols) * (tileH + gap),
@@ -106,7 +110,7 @@ function prepareSheet(canvas: HTMLCanvasElement, frame: SheetFrame, title: strin
 }
 
 async function fillTiles<Group>(tiles: Tile<Group>[], {
-  ctx, tileW, tileH, cell, availableOnly, signal, tilePosition,
+  ctx, tileW, tileH, cell, availableOnly, signal, onTile, tilePosition,
 }: TileFillOptions<Group>): Promise<number> {
   const variant = tileW >= 240 ? 'mqdefault' : 'default'
   const filled = new Map<Group, number>()
@@ -128,6 +132,7 @@ async function fillTiles<Group>(tiles: Tile<Group>[], {
             const { x, y } = tilePosition(tile, tile.index)
             ctx.fillStyle = cell
             ctx.fillRect(x, y, tileW, tileH)
+            if (id) onTile?.({ x, y, width: tileW, height: tileH, url: `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`, title: tile.item.title })
           }
           continue
         }
@@ -138,6 +143,7 @@ async function fillTiles<Group>(tiles: Tile<Group>[], {
           drawn += 1
           const { x, y } = tilePosition(tile, slot)
           drawCover(ctx, bitmap, x, y, tileW, tileH)
+          if (id) onTile?.({ x, y, width: tileW, height: tileH, url: `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`, title: tile.item.title })
         } finally {
           bitmap.close()
         }
