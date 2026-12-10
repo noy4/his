@@ -18,6 +18,7 @@ export class GithubModel extends InsightsModel<GithubStats> {
     super()
     this.#api = githubApi(rpc)
     this.gallery = new GithubGalleryModel({
+      period: this.period,
       fetchPages: () => {
         const scope = this.period.scope
         const filter = this.filter.value

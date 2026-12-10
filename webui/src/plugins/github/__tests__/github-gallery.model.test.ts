@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import type { HistoryItem, SearchPage } from '@his/core'
 import { GithubGalleryModel } from '../github-gallery.model'
+import { PeriodModel } from '@/lib/period/period.model'
 
 test('loads all pages and ignores an unfinished request after closing', async () => {
   const first = { id: 1 } as HistoryItem
@@ -9,7 +10,10 @@ test('loads all pages and ignores an unfinished request after closing', async ()
   const fetchPage = vi.fn()
     .mockResolvedValueOnce({ items: [first], nextCursor: 'next' })
     .mockReturnValueOnce(pending.promise)
-  const gallery = new GithubGalleryModel({ fetchPages: () => fetchPage })
+  const gallery = new GithubGalleryModel({
+    fetchPages: () => fetchPage,
+    period: new PeriodModel({ onChange: () => { } }),
+  })
   gallery.dialog.open()
   await Promise.resolve()
   expect(fetchPage).toHaveBeenCalledWith('next')
@@ -28,4 +32,24 @@ test('loads all pages and ignores an unfinished request after closing', async ()
   await Promise.resolve()
   expect(gallery.status.value).toBe(null)
   expect(gallery.items.value).toEqual([])
+})
+
+test('derives valid repository entries and updates layouts with the period', () => {
+  const period = new PeriodModel({ onChange: () => {} })
+  period.monthKey.value = '2026-11'
+  period.yearKey.value = '2026'
+  const gallery = new GithubGalleryModel({ fetchPages: () => async () => ({ items: [], nextCursor: null }), period })
+  const item = { id: 1, url: 'https://github.com/Example/Repo', lastVisit: new Date(2026, 10, 15).getTime() } as HistoryItem
+  const invalid = { id: 2, url: 'https://example.com/' } as HistoryItem
+  gallery.items.value = [item, invalid]
+  expect(gallery.entries.value).toEqual([{ item, owner: 'example', repo: 'repo' }])
+  expect(gallery.layout.value?.cols).toBe(1)
+  const day = gallery.groupedLayout.value?.blocks.find((block) => block.label === '15')
+  expect(day?.tiles[0]?.entry.item).toBe(item)
+  expect(day?.count).toBe(1)
+  period.setMode('year')
+  expect(gallery.groupedLayout.value?.blocks.find((block) => block.label === 'Nov')?.count).toBe(1)
+  gallery.items.value = [invalid]
+  expect(gallery.entries.value).toEqual([])
+  expect(gallery.layout.value).toBeNull()
 })
