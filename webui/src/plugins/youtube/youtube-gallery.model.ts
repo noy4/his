@@ -1,12 +1,12 @@
 import { batch, computed, effect, signal, untracked } from '@preact/signals-react'
 import dayjs from 'dayjs'
 import type { HistoryItem, SearchPage } from '@his/core'
-import { fmtNum } from '@/lib/format'
 import type { PeriodModel } from '@/lib/period/period.model'
 import { flatWallLayout, wallFormat, type WallLayout } from './thumb-wall-image'
 import { periodGroups, groupedWallLayout, type GalleryPeriod, type GroupedWallLayout } from './wall-groups'
 import { downloadCanvas, wallFileName } from './wall-export'
 import { fillFlatWall, fillGroupedWall, type WallTile } from './wall-tiles'
+import { videoCountLabel } from './youtube.labels'
 
 type GalleryStatus = 'loading' | 'ready' | 'error' | 'draw-error'
 type GalleryPage = (cursor?: string) => Promise<SearchPage>
@@ -136,8 +136,7 @@ export class YoutubeGalleryModel {
 
       const availableOnly = this.availableOnly.value
       const count = this.items.value.length
-      const videos = count === 1 ? '1 video' : `${fmtNum(count)} videos`
-      const title = `${this.periodLabel.value} · ${videos}`
+      const title = `${this.periodLabel.value} ${videoCountLabel(count)}`
       const controller = new AbortController()
       const tiles: WallTile[] = []
       let frame: number | null = null

@@ -19,7 +19,7 @@ export type SheetFrame = {
  * after the sheet is scaled to fit the panel, whatever the item count.
  */
 export function sheetFrame(tileW: number, contentWidth: number): SheetFrame {
-  const pad = Math.max(12, Math.min(96, Math.round(tileW / 4)))
+  const pad = Math.max(16, Math.round(tileW / 2), Math.round(contentWidth * 0.03))
   const titleSize = Math.max(16, Math.min(96, Math.round(contentWidth / 55)))
   return { pad, titleH: titleSize + Math.round(titleSize * 0.65), titleSize }
 }

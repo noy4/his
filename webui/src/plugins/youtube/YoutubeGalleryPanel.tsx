@@ -1,13 +1,13 @@
 import { useId, type ComponentProps, type MouseEvent } from 'react'
 import { buttonSmIconGhost } from '@/components/ui/button'
 import { ToggleButton } from '@/components/ui/toggle-button'
-import { fmtNum } from '@/lib/format'
 import CalendarIcon from '~icons/mdi/calendar-month-outline'
 import CloseIcon from '~icons/mdi/close'
 import DownloadIcon from '~icons/mdi/download-outline'
 import ImageCheckIcon from '~icons/mdi/image-check'
 import ImagesIcon from '~icons/mdi/image-multiple-outline'
 import type { YoutubeGalleryModel } from './youtube-gallery.model'
+import { videoCountLabel } from './youtube.labels'
 
 export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel }) {
   const titleId = useId()
@@ -24,10 +24,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
             <GallerySeparator />
             <GalleryPeriod>{gallery.periodLabel.value}</GalleryPeriod>
             {status === 'ready' && (
-              <>
-                <GallerySeparator />
-                <GalleryCount>{fmtNum(items.length)} videos</GalleryCount>
-              </>
+              <GalleryCount>{videoCountLabel(items.length)}</GalleryCount>
             )}
           </GalleryHeading>
           <GalleryActions>
@@ -176,7 +173,7 @@ function GalleryGrid({ gallery }: { gallery: YoutubeGalleryModel }) {
   const aspect = layout.width / layout.height
 
   return (
-    <div className="relative" style={{ aspectRatio: aspect, width: `min(100%, ${100 * aspect}cqh)` }}>
+    <div className="relative overflow-hidden rounded-lg" style={{ aspectRatio: aspect, width: `min(100%, ${100 * aspect}cqh)` }}>
       <canvas ref={attachCanvas} role="img" aria-label="Video thumbnail grid" className="block h-auto w-full" />
       {tiles.map((tile) => (
         <a

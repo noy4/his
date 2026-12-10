@@ -63,7 +63,7 @@ export async function fillGroupedWall(
   const { tileW, tileH, gap, labelH, labelSize, weekdaySize, weekdays, innerCols, blocks } = layout
 
   if (weekdays) {
-    ctx.font = `${weekdaySize}px ui-sans-serif, system-ui, sans-serif`
+    ctx.font = `500 ${weekdaySize}px ui-sans-serif, system-ui, sans-serif`
     ctx.textAlign = 'center'
     ctx.fillStyle = muted
     for (const day of weekdays)
@@ -71,7 +71,7 @@ export async function fillGroupedWall(
     ctx.textAlign = 'start'
   }
 
-  ctx.font = `${labelSize}px ui-sans-serif, system-ui, sans-serif`
+  ctx.font = `500 ${labelSize}px ui-sans-serif, system-ui, sans-serif`
   ctx.fillStyle = muted
   for (const block of blocks)
     ctx.fillText(
@@ -97,14 +97,15 @@ function prepareSheet(canvas: HTMLCanvasElement, frame: SheetFrame, title: strin
   if (!ctx) throw new Error('Could not create canvas context')
 
   const style = getComputedStyle(canvas)
-  const page = style.getPropertyValue('--color-bg-2').trim() || '#151a23'
+  const page = style.getPropertyValue('--color-wall-bg').trim() || '#000'
   const cell = style.getPropertyValue('--color-bg-3').trim() || '#333'
-  const muted = style.getPropertyValue('--color-muted').trim() || '#888'
+  const titleColor = style.getPropertyValue('--color-wall-title').trim() || '#f5f5f5'
+  const muted = style.getPropertyValue('--color-wall-label').trim() || '#c4c4c4'
   ctx.fillStyle = page
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.textBaseline = 'top'
   ctx.font = `600 ${frame.titleSize}px ui-sans-serif, system-ui, sans-serif`
-  ctx.fillStyle = muted
+  ctx.fillStyle = titleColor
   ctx.fillText(title, frame.pad, frame.pad)
   return { ctx, cell, muted }
 }
