@@ -102,3 +102,22 @@ test('filtered grouped thumbnails pack within their own group', async () => {
     [layout.blocks[1].x, layout.blocks[1].y + layout.labelH],
   ])
 })
+
+test.each(['flat', 'grouped'] as const)('%s limits concurrent requests and stops on abort', async (kind) => {
+  const { canvas, context } = setup()
+  const pending: ((response: { ok: boolean }) => void)[] = []
+  const fetchMock = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => pending.push(resolve)))
+  vi.stubGlobal('fetch', fetchMock)
+  const many = Array.from({ length: 12 }, (_, index) => ({ url: `video${index}` })) as typeof items
+  const controller = new AbortController()
+  const options = { title: '', signal: controller.signal }
+  const result = kind === 'flat'
+    ? fillFlatWall(canvas, many, flatWallLayout(many.length), options)
+    : fillGroupedWall(canvas, groupedWallLayout([{ label: '1', items: many }], period), options)
+  expect(fetchMock).toHaveBeenCalledTimes(8)
+  controller.abort()
+  pending.forEach((finish) => finish({ ok: false }))
+  expect(await result).toBe(0)
+  expect(fetchMock).toHaveBeenCalledTimes(8)
+  expect(context.fillRect).toHaveBeenCalledTimes(1)
+})

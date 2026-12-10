@@ -1,6 +1,7 @@
 import { parseYoutubeUrl, type HistoryItem } from '@his/core'
 import type { GroupedWallLayout, GroupedWallBlock } from './wall-groups'
 import type { WallLayout } from './thumb-wall-image'
+import type { SheetFrame } from './wall-metrics'
 
 const MAX_CONCURRENCY = 8
 
@@ -13,72 +14,36 @@ type FillOptions = {
   signal: AbortSignal
 }
 
+type Tile<Group> = { item: HistoryItem; index: number; group: Group }
+type Point = { x: number; y: number }
+
+type TileFillOptions<Group> = {
+  ctx: CanvasRenderingContext2D
+  tileW: number
+  tileH: number
+  cell: string
+  availableOnly: boolean
+  signal: AbortSignal
+  tilePosition: (tile: Tile<Group>, index: number) => Point
+}
+
 export async function fillFlatWall(
   canvas: HTMLCanvasElement,
   items: HistoryItem[],
   layout: WallLayout,
   { availableOnly = false, title, signal }: FillOptions,
 ): Promise<number> {
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Could not create canvas context')
-
-  const ctx = context
+  const { ctx, cell } = prepareSheet(canvas, layout.frame, title)
   const { cols, tileW, tileH, gap, frame } = layout
-  const variant = tileW >= 240 ? 'mqdefault' : 'default'
-  const style = getComputedStyle(canvas)
-  const page = style.getPropertyValue('--color-bg-2').trim() || '#151a23'
-  const cell = style.getPropertyValue('--color-bg-3').trim() || '#333'
-  const muted = style.getPropertyValue('--color-muted').trim() || '#888'
-  let cursor = 0
-  let drawn = 0
-  let failed = false
+  const tiles = items.map((item, index) => ({ item, index, group: null }))
 
-  ctx.fillStyle = page
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.textBaseline = 'top'
-  ctx.font = `600 ${frame.titleSize}px ui-sans-serif, system-ui, sans-serif`
-  ctx.fillStyle = muted
-  ctx.fillText(title, frame.pad, frame.pad)
-
-  await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, items.length) }, () => fillTiles()))
-  return drawn
-
-  function tilePosition(index: number) {
-    return {
+  return fillTiles(tiles, {
+    ctx, cell, tileW, tileH, availableOnly, signal,
+    tilePosition: (_tile, index) => ({
       x: frame.pad + (index % cols) * (tileW + gap),
       y: frame.pad + frame.titleH + Math.floor(index / cols) * (tileH + gap),
-    }
-  }
-
-  async function fillTiles() {
-    try {
-      while (!signal.aborted && !failed && cursor < items.length) {
-        const index = cursor++
-        const id = parseYoutubeUrl(items[index].url)?.id
-        const bitmap = id ? await loadThumbnail(id, variant, signal) : null
-        if (!bitmap) {
-          if (!availableOnly && !signal.aborted && !failed) {
-            const { x, y } = tilePosition(index)
-            ctx.fillStyle = cell
-            ctx.fillRect(x, y, tileW, tileH)
-          }
-          continue
-        }
-        try {
-          if (signal.aborted || failed) return
-          const slot = availableOnly ? drawn : index
-          drawn += 1
-          const { x, y } = tilePosition(slot)
-          drawCover(ctx, bitmap, x, y, tileW, tileH)
-        } finally {
-          bitmap.close()
-        }
-      }
-    } catch (error) {
-      failed = true
-      throw error
-    }
-  }
+    }),
+  })
 }
 
 /**
@@ -90,23 +55,8 @@ export async function fillGroupedWall(
   layout: GroupedWallLayout,
   { availableOnly = false, title, signal }: FillOptions,
 ): Promise<number> {
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Could not create canvas context')
-
-  const ctx = context
-  const { tileW, tileH, gap, labelH, labelSize, weekdaySize, weekdays, innerCols, blocks, frame } = layout
-  const variant = tileW >= 240 ? 'mqdefault' : 'default'
-  const style = getComputedStyle(canvas)
-  const page = style.getPropertyValue('--color-bg-2').trim() || '#151a23'
-  const background = style.getPropertyValue('--color-bg-3').trim() || '#333'
-  const muted = style.getPropertyValue('--color-muted').trim() || '#888'
-
-  ctx.fillStyle = page
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.textBaseline = 'top'
-  ctx.font = `600 ${frame.titleSize}px ui-sans-serif, system-ui, sans-serif`
-  ctx.fillStyle = muted
-  ctx.fillText(title, frame.pad, frame.pad)
+  const { ctx, cell, muted } = prepareSheet(canvas, layout.frame, title)
+  const { tileW, tileH, gap, labelH, labelSize, weekdaySize, weekdays, innerCols, blocks } = layout
 
   if (weekdays) {
     ctx.font = `${weekdaySize}px ui-sans-serif, system-ui, sans-serif`
@@ -126,47 +76,67 @@ export async function fillGroupedWall(
       block.y,
     )
 
-  const tiles: { block: GroupedWallBlock; index: number; id: string | undefined }[] = []
-  for (const block of blocks) {
-    block.items.forEach((item, index) => {
-      const id = parseYoutubeUrl(item.url)?.id
-      tiles.push({ block, index, id })
-    })
-  }
+  const tiles: Tile<GroupedWallBlock>[] = blocks.flatMap((group) =>
+    group.items.map((item, index) => ({ item, index, group })),
+  )
+  return fillTiles(tiles, {
+    ctx, cell, tileW, tileH, availableOnly, signal,
+    tilePosition: ({ group }, index) => ({
+      x: group.x + (index % innerCols) * (tileW + gap),
+      y: group.y + labelH + Math.floor(index / innerCols) * (tileH + gap),
+    }),
+  })
+}
 
-  const filled = new Map<GroupedWallBlock, number>()
+function prepareSheet(canvas: HTMLCanvasElement, frame: SheetFrame, title: string) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Could not create canvas context')
+
+  const style = getComputedStyle(canvas)
+  const page = style.getPropertyValue('--color-bg-2').trim() || '#151a23'
+  const cell = style.getPropertyValue('--color-bg-3').trim() || '#333'
+  const muted = style.getPropertyValue('--color-muted').trim() || '#888'
+  ctx.fillStyle = page
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.textBaseline = 'top'
+  ctx.font = `600 ${frame.titleSize}px ui-sans-serif, system-ui, sans-serif`
+  ctx.fillStyle = muted
+  ctx.fillText(title, frame.pad, frame.pad)
+  return { ctx, cell, muted }
+}
+
+async function fillTiles<Group>(tiles: Tile<Group>[], {
+  ctx, tileW, tileH, cell, availableOnly, signal, tilePosition,
+}: TileFillOptions<Group>): Promise<number> {
+  const variant = tileW >= 240 ? 'mqdefault' : 'default'
+  const filled = new Map<Group, number>()
   let cursor = 0
   let drawn = 0
   let failed = false
-  await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, tiles.length) }, () => fillTiles()))
+
+  await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, tiles.length) }, () => worker()))
   return drawn
 
-  function tilePosition(block: GroupedWallBlock, index: number) {
-    return {
-      x: block.x + (index % innerCols) * (tileW + gap),
-      y: block.y + labelH + Math.floor(index / innerCols) * (tileH + gap),
-    }
-  }
-
-  async function fillTiles() {
+  async function worker() {
     try {
       while (!signal.aborted && !failed && cursor < tiles.length) {
-        const { block, index, id } = tiles[cursor++]
+        const tile = tiles[cursor++]
+        const id = parseYoutubeUrl(tile.item.url)?.id
         const bitmap = id ? await loadThumbnail(id, variant, signal) : null
         if (!bitmap) {
           if (!availableOnly && !signal.aborted && !failed) {
-            const { x, y } = tilePosition(block, index)
-            ctx.fillStyle = background
+            const { x, y } = tilePosition(tile, tile.index)
+            ctx.fillStyle = cell
             ctx.fillRect(x, y, tileW, tileH)
           }
           continue
         }
         try {
           if (signal.aborted || failed) return
-          const slot = availableOnly ? filled.get(block) ?? 0 : index
-          if (availableOnly) filled.set(block, slot + 1)
+          const slot = availableOnly ? filled.get(tile.group) ?? 0 : tile.index
+          if (availableOnly) filled.set(tile.group, slot + 1)
           drawn += 1
-          const { x, y } = tilePosition(block, slot)
+          const { x, y } = tilePosition(tile, slot)
           drawCover(ctx, bitmap, x, y, tileW, tileH)
         } finally {
           bitmap.close()
