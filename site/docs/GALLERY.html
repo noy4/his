@@ -64,7 +64,7 @@
           <iconify-icon icon="mdi:shape-outline"></iconify-icon>
           <h4>Generic wall</h4>
         </div>
-        <p>The layout is period- and source-agnostic. GitHub can reuse it with repository cards.</p>
+        <p>The period-based grouped layout is shared by YouTube thumbnails and GitHub repository cards.</p>
       </div>
     </div>
   </section>
@@ -180,7 +180,7 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
       <li><iconify-icon icon="mdi:ruler-square"></iconify-icon><strong>Cell size:</strong> every cell is sized by the busiest group, so tile size is shared. A quiet month leaves empty cells instead of bigger tiles.</li>
       <li><iconify-icon icon="mdi:shape-rectangle-plus-outline"></iconify-icon><strong>Year sections:</strong> All time packs the thumbnails for each year into a single block and shows the year and video count above it. Every block uses the same tile size.</li>
       <li><iconify-icon icon="mdi:label-outline"></iconify-icon><strong>Label:</strong> group name and count in the top-left of each cell. Counts appear in parentheses, as in <code>12 (8)</code>, <code>Nov (8)</code>, and <code>2026 (713)</code>. A group with no videos shows only its name, never <code>(0)</code>. The label font follows the sheet width, so a 12-video month and a 714-video year show the same apparent size.</li>
-      <li><iconify-icon icon="mdi:calendar-week"></iconify-icon><strong>Weekday header:</strong> Sun through Sat above the month calendar.</li>
+      <li><iconify-icon icon="mdi:calendar-week"></iconify-icon><strong>Weekday header:</strong> Sun through Sat above the month calendar, centered over each column. Date labels remain left-aligned.</li>
       <li><iconify-icon icon="mdi:calendar-blank-outline"></iconify-icon><strong>Empty groups</strong> keep their calendar positions with only the label: no count and no placeholder tiles, whether the thumbnail filter is on or off. Month view spans Sunday through Saturday, with blank positions before the first day and after the last. It includes February 29 in leap years. Year view includes January through December.</li>
       <li><iconify-icon icon="mdi:content-save-outline"></iconify-icon><strong>Export</strong> names the file <code>-grouped</code>, e.g. <code>his-youtube-2026-grouped.jpg</code>.</li>
     </ul>
@@ -319,6 +319,19 @@ SIDE      8,192 px        <span class="c"># width and height</span></pre>
 <pre>month   his-youtube-2026-11.jpg
 year    his-youtube-2026.jpg
 all     his-youtube-all-2026-12.jpg</pre>
+  </section>
+
+  <!-- GITHUB -->
+  <section>
+    <h2><iconify-icon icon="mdi:github" width="24"></iconify-icon>GitHub repo gallery</h2>
+    <p class="section-desc">A gallery of repositories in the selected period, shown as cards instead of video thumbnails.</p>
+    <ul class="list">
+      <li><strong>Panel and sheet:</strong> The panel is named <code>Repo gallery</code>. The sheet has rounded corners, a black background in dark mode or white in light mode, margins, and a title such as <code>Nov 2026 (5 repos)</code>.</li>
+      <li><strong>Cards:</strong> Each card shows the repository name and owner on separate lines beside the owner's avatar. Clicking it opens the repository in a new tab. The sheet fits the available panel space.</li>
+      <li><strong>Grouping:</strong> The calendar toggle groups cards by day, month, or year according to the selected period. Month view centers weekday headings above the columns; group labels remain left-aligned.</li>
+      <li><strong>Save:</strong> The download button exports the sheet as PNG or JPEG, with the period and count in the image. Grouped filenames include <code>-grouped</code>, for example <code>his-github-2026-11-grouped.jpg</code>.</li>
+      <li><strong>Avatar limitation:</strong> Avatars visible on screen may be unavailable to the image exporter because the image response does not grant cross-origin access. Affected avatars become gray circles in the saved image, and a notice appears. The save button's tooltip recommends taking a screenshot to retain the visible avatars. A separate error is shown if saving itself fails.</li>
+    </ul>
   </section>
 
   <!-- STATES -->

@@ -53,3 +53,24 @@ test('derives valid repository entries and updates layouts with the period', () 
   expect(gallery.entries.value).toEqual([])
   expect(gallery.layout.value).toBeNull()
 })
+
+test('can save only when ready, with entries, and not already saving', async () => {
+  const gallery = new GithubGalleryModel({
+    fetchPages: () => async () => ({ items: [], nextCursor: null }),
+    period: new PeriodModel({ onChange: () => {} }),
+  })
+  expect(gallery.canSave.value).toBe(false)
+  gallery.status.value = 'ready'
+  expect(gallery.canSave.value).toBe(false)
+  gallery.items.value = [{ id: 1, url: 'https://github.com/example/repo', lastVisit: Date.now() } as HistoryItem]
+  expect(gallery.canSave.value).toBe(true)
+  gallery.saving.value = true
+  expect(gallery.canSave.value).toBe(false)
+  await gallery.save()
+  expect(gallery.saving.value).toBe(true)
+  gallery.saving.value = false
+  gallery.grouped.value = true
+  expect(gallery.canSave.value).toBe(true)
+  gallery.status.value = 'error'
+  expect(gallery.canSave.value).toBe(false)
+})

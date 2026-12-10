@@ -3,6 +3,9 @@ import { groupedWallLayout, periodGroups, type GalleryPeriod } from '../youtube/
 
 export type GalleryEntry = { item: HistoryItem; owner: string; repo: string }
 
+const SHEET_SIDE_MARGIN = 0.03
+const SHEET_TITLE_SPACE = 0.036
+
 export function galleryEntries(items: HistoryItem[]): GalleryEntry[] {
   return items.flatMap((item) => {
     const info = parseGithubUrl(item.url)
@@ -18,7 +21,14 @@ export function githubGroupedGalleryLayout(entries: GalleryEntry[], period: Gall
   const position = (x: number, y: number) => ({ left: `${100 * x / width}%`, top: `${100 * y / height}%` })
   return {
     aspect: width / height,
-    weekdays: layout.weekdays?.map((day) => ({ ...day, style: { ...position(day.x, day.y), fontSize: `${100 * layout.weekdaySize / width}cqw` } })),
+    width,
+    height,
+    frame: layout.frame,
+    titleStyle: {
+      ...position(layout.frame.pad, layout.frame.pad),
+      fontSize: `${100 * layout.frame.titleSize / width}cqw`,
+    },
+    weekdays: layout.weekdays?.map((day) => ({ ...day, style: { ...position(day.x + day.width / 2, day.y), transform: 'translateX(-50%)', fontSize: `${100 * layout.weekdaySize / width}cqw` } })),
     blocks: layout.blocks.map((block) => ({
       label: block.label,
       count: block.items.length,
@@ -38,5 +48,8 @@ export function githubGroupedGalleryLayout(entries: GalleryEntry[], period: Gall
 export function githubGalleryLayout(count: number) {
   const cols = Math.max(1, Math.min(count, Math.ceil(Math.sqrt(count * 8 / 9))))
   const rows = Math.ceil(count / cols)
-  return { cols, rows, aspect: cols * 2 / rows }
+  const aspect = cols * 2 / rows
+  const contentWidth = 1 - 2 * SHEET_SIDE_MARGIN
+  const sheetAspect = 1 / (contentWidth / aspect + 2 * SHEET_SIDE_MARGIN + SHEET_TITLE_SPACE)
+  return { cols, rows, aspect, sheetAspect }
 }
