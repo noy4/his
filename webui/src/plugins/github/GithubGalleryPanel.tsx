@@ -192,7 +192,7 @@ function GithubGalleryTile({ entry: { item, owner, repo } }: { entry: GalleryEnt
       className="@container flex h-full min-h-0 min-w-0 items-center overflow-hidden rounded-sm bg-bg-2 text-text no-underline hover:bg-bg-3 focus-visible:outline-2 focus-visible:outline-primary"
     >
       <div className="flex w-full min-w-0 items-center gap-[4cqw] px-[5cqw]">
-        <GithubAvatar owner={owner} size={48} className="h-auto w-[22cqw]" />
+        <GithubAvatar owner={owner} size={48} className="size-[22cqw] object-cover" />
         <span className="grid min-w-0 leading-tight" style={{ fontSize: '7cqw' }}>
           <span className="truncate">{repo}</span>
           <span className="truncate text-muted">{owner}</span>

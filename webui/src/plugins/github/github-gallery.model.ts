@@ -48,17 +48,19 @@ export class GithubGalleryModel {
 
   save = async (): Promise<void> => {
     if (!this.canSave.value) return
+    const generation = this.#generation
     this.saving.value = true
     this.saveError.value = false
     this.missingAvatars.value = false
     try {
-      this.missingAvatars.value = await exportGithubGallery({
+      const missingAvatars = await exportGithubGallery({
         entries: this.entries.value,
         grouped: this.grouped.value,
         period: { mode: this.period.mode.value, month: this.period.monthKey.value, year: this.period.yearKey.value },
       })
+      if (generation === this.#generation) this.missingAvatars.value = missingAvatars
     } catch {
-      this.saveError.value = true
+      if (generation === this.#generation) this.saveError.value = true
     } finally {
       this.saving.value = false
     }
@@ -71,6 +73,8 @@ export class GithubGalleryModel {
     batch(() => {
       this.status.value = null
       this.items.value = []
+      this.saveError.value = false
+      this.missingAvatars.value = false
     })
   }
 

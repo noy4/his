@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import type { HistoryItem, SearchPage } from '@his/core'
 import { GithubGalleryModel } from '../github-gallery.model'
+import * as galleryExport from '../github-gallery-export'
 import { PeriodModel } from '@/lib/period/period.model'
 
 test('loads all pages and ignores an unfinished request after closing', async () => {
@@ -73,4 +74,34 @@ test('can save only when ready, with entries, and not already saving', async () 
   expect(gallery.canSave.value).toBe(true)
   gallery.status.value = 'error'
   expect(gallery.canSave.value).toBe(false)
+})
+
+test('clears save notices on close and ignores a late save result', async () => {
+  const pending = Promise.withResolvers<boolean>()
+  const exportSpy = vi.spyOn(galleryExport, 'exportGithubGallery').mockReturnValueOnce(pending.promise)
+  try {
+    const gallery = new GithubGalleryModel({
+      fetchPages: () => async () => ({ items: [], nextCursor: null }),
+      period: new PeriodModel({ onChange: () => {} }),
+    })
+    gallery.dialog.open()
+    await Promise.resolve()
+    gallery.items.value = [{ id: 1, url: 'https://github.com/example/repo', lastVisit: Date.now() } as HistoryItem]
+    gallery.saveError.value = true
+    gallery.missingAvatars.value = true
+    gallery.dialog.close()
+    expect(gallery.saveError.value).toBe(false)
+    expect(gallery.missingAvatars.value).toBe(false)
+    gallery.dialog.open()
+    await Promise.resolve()
+    gallery.items.value = [{ id: 1, url: 'https://github.com/example/repo', lastVisit: Date.now() } as HistoryItem]
+    const saving = gallery.save()
+    gallery.dialog.close()
+    gallery.dialog.open()
+    pending.resolve(true)
+    await saving
+    expect(gallery.missingAvatars.value).toBe(false)
+  } finally {
+    exportSpy.mockRestore()
+  }
 })
