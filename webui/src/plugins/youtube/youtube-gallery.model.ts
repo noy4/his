@@ -31,15 +31,13 @@ export class YoutubeGalleryModel {
     const items = this.items.value
     if (items.length === 0) return null
 
-    try {
-      if (!this.grouped.value)
-        return { kind: 'flat', layout: flatWallLayout(items.length) }
-      const period = this.#periodSnapshot()
-      return { kind: 'grouped', layout: groupedWallLayout(periodGroups(items, period), period) }
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error
-      return null
+    if (!this.grouped.value) {
+      const layout = flatWallLayout(items.length)
+      return layout ? { kind: 'flat', layout } : null
     }
+    const period = this.#periodSnapshot()
+    const layout = groupedWallLayout(periodGroups(items, period), period)
+    return layout ? { kind: 'grouped', layout } : null
   })
 
   readonly layout = computed(() => this.#sheet.value?.layout ?? null)

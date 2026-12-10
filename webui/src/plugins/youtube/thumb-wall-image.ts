@@ -18,7 +18,7 @@ export type WallFormat = {
 
 const PNG_AREA_LIMIT = 2_000_000
 
-export function flatWallLayout(count: number): WallLayout {
+export function flatWallLayout(count: number): WallLayout | null {
   if (count === 0) {
     return {
       cols: 0, rows: 0, tileW: 0, tileH: 0, gap: 0,
@@ -48,7 +48,7 @@ export function flatWallLayout(count: number): WallLayout {
     if (best) return best
   }
 
-  throw new RangeError('Thumbnail sheet exceeds the canvas limits')
+  return null
 }
 
 export function wallFormat({ width, height }: Pick<WallLayout, 'width' | 'height'>): WallFormat {

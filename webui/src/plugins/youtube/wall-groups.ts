@@ -116,8 +116,8 @@ function allTimeGroups(items: HistoryItem[]): GalleryGroup[] {
  * Month lays groups on a Sunday-first calendar, year on a 4 × 3 grid,
  * all time on the grid that lands closest to 16:9.
  */
-export function groupedWallLayout(groups: GalleryGroup[], period: GalleryPeriod): GroupedWallLayout {
-  if (groups.length === 0) throw new RangeError('No groups to lay out')
+export function groupedWallLayout(groups: GalleryGroup[], period: GalleryPeriod): GroupedWallLayout | null {
+  if (groups.length === 0) return null
 
   const capacity = Math.max(...groups.map((group) => group.items.length))
   const innerCols = Math.max(1, Math.ceil(Math.sqrt(capacity)))
@@ -192,7 +192,7 @@ export function groupedWallLayout(groups: GalleryGroup[], period: GalleryPeriod)
     }
   }
 
-  throw new RangeError('Thumbnail sheet exceeds the canvas limits')
+  return null
 }
 
 /** Column counts whose sheet lands closest to 16:9 first. */

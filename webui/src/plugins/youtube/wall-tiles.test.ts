@@ -1,7 +1,19 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { fillFlatWall, fillGroupedWall } from './wall-tiles'
-import { flatWallLayout } from './thumb-wall-image'
-import { groupedWallLayout } from './wall-groups'
+import { flatWallLayout as makeFlatLayout } from './thumb-wall-image'
+import { groupedWallLayout as makeGroupedLayout } from './wall-groups'
+
+function flatWallLayout(...args: Parameters<typeof makeFlatLayout>) {
+  const layout = makeFlatLayout(...args)
+  if (!layout) throw new Error('Expected a flat layout')
+  return layout
+}
+
+function groupedWallLayout(...args: Parameters<typeof makeGroupedLayout>) {
+  const layout = makeGroupedLayout(...args)
+  if (!layout) throw new Error('Expected a grouped layout')
+  return layout
+}
 
 vi.mock('@his/core', () => ({ parseYoutubeUrl: (url: string) => ({ id: url }) }))
 afterEach(() => vi.unstubAllGlobals())

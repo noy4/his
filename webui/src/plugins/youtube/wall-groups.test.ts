@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { HistoryItem } from '@his/core'
 import { AREA_LIMIT, SIDE_LIMIT } from './wall-metrics.ts'
-import { periodGroups, groupedWallLayout, type GalleryPeriod } from './wall-groups.ts'
+import { flatWallLayout } from './thumb-wall-image.ts'
+import { periodGroups, groupedWallLayout as makeGroupedLayout, type GalleryPeriod } from './wall-groups.ts'
+
+function groupedWallLayout(...args: Parameters<typeof makeGroupedLayout>) {
+  const layout = makeGroupedLayout(...args)
+  if (!layout) throw new Error('Expected a grouped layout')
+  return layout
+}
 
 let nextId = 1
 
@@ -138,4 +145,13 @@ describe('groupedWallLayout', () => {
     expect(layout.height).toBeLessThanOrEqual(SIDE_LIMIT)
     expect(Math.abs(Math.log(aspect / (16 / 9)))).toBeLessThan(Math.log(2))
   })
+})
+
+it('returns null when no groups can be laid out', () => {
+  expect(makeGroupedLayout([], allTime)).toBeNull()
+})
+
+it('returns null when the sheet exceeds the canvas limits', () => {
+  expect(flatWallLayout(1_000_000)).toBeNull()
+  expect(makeGroupedLayout([{ label: '2026', items: new Array<HistoryItem>(1_000_000) }], allTime)).toBeNull()
 })
