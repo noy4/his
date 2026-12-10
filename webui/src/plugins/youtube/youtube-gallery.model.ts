@@ -8,7 +8,7 @@ import { periodGroups, groupedWallLayout, type GalleryPeriod, type GroupedWallLa
 import { downloadCanvas, wallFileName } from './wall-export'
 import { fillFlatWall, fillGroupedWall } from './wall-tiles'
 
-type GalleryStatus = 'loading' | 'ready' | 'error'
+type GalleryStatus = 'loading' | 'ready' | 'error' | 'draw-error'
 type GalleryPage = (cursor?: string) => Promise<SearchPage>
 type FillProgress = { drawn: number; running: boolean }
 
@@ -53,7 +53,7 @@ export class YoutubeGalleryModel {
   readonly canSave = computed(() => {
     if (this.status.value !== 'ready' || !this.#sheet.value) return false
     if (!this.availableOnly.value) return true
-    // The filter trims cells as thumbnails land, so wait for the fill to finish.
+    // Wait for the filtered sheet to finish before saving.
     const { drawn, running } = this.#progress.value
     return !running && drawn > 0
   })
@@ -142,10 +142,17 @@ export class YoutubeGalleryModel {
         ? fillGroupedWall(canvas, sheet.layout, { availableOnly, title, signal: controller.signal })
         : fillFlatWall(canvas, this.items.value, sheet.layout, { availableOnly, title, signal: controller.signal })
       this.#progress.value = { drawn: 0, running: true }
-      fill.then((drawn) => {
-        if (controller.signal.aborted) return
-        this.#progress.value = { drawn, running: false }
-      })
+      fill.then(
+        (drawn) => {
+          if (controller.signal.aborted) return
+          this.#progress.value = { drawn, running: false }
+        },
+        () => {
+          if (controller.signal.aborted) return
+          controller.abort()
+          this.status.value = 'draw-error'
+        },
+      )
       return () => controller.abort()
     })
   }

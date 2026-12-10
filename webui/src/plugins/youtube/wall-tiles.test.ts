@@ -4,22 +4,101 @@ import { flatWallLayout } from './thumb-wall-image'
 import { groupedWallLayout } from './wall-groups'
 
 vi.mock('@his/core', () => ({ parseYoutubeUrl: (url: string) => ({ id: url }) }))
-
 afterEach(() => vi.unstubAllGlobals())
 
-test.each(['flat', 'grouped'] as const)('%s marks only failed thumbnails after loading', async (kind) => {
-  let finish!: (response: { ok: boolean }) => void
-  vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => { finish = resolve })))
+const period = { mode: 'month', year: '2026', month: '2026-12' } as const
+const items = [{ url: 'first' }, { url: 'missing' }, { url: 'last' }] as Parameters<typeof fillFlatWall>[1]
+
+function setup() {
   vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' }))
-  const fillRect = vi.fn()
-  const context = { fillRect, fillText: vi.fn() }
+  const context = { fillRect: vi.fn(), fillText: vi.fn(), drawImage: vi.fn() }
   const canvas = { width: 100, height: 100, getContext: () => context } as unknown as HTMLCanvasElement
-  const items = [{ url: 'missing' }] as Parameters<typeof fillFlatWall>[1]
-  const options = { title: '', signal: new AbortController().signal }
-  const layout = kind === 'grouped' ? groupedWallLayout([{ label: '1', items }], { mode: 'month', year: '2026', month: '2026-12' }) : null
-  const result = layout ? fillGroupedWall(canvas, layout, options) : fillFlatWall(canvas, items, flatWallLayout(1), options)
-  expect(fillRect).toHaveBeenCalledTimes(1)
+  return { canvas, context }
+}
+
+function run(kind: 'flat' | 'grouped', canvas: HTMLCanvasElement, availableOnly: boolean, signal: AbortSignal) {
+  const options = { title: '', signal, availableOnly }
+  if (kind === 'flat') return fillFlatWall(canvas, items, flatWallLayout(items.length), options)
+  const layout = groupedWallLayout([{ label: '1', items: items.slice(0, 2) }, { label: '2', items: items.slice(2) }], period)
+  return fillGroupedWall(canvas, layout, options)
+}
+
+test.each(['flat', 'grouped'] as const)('%s draws missing cells only after failure when filter is off', async (kind) => {
+  const { canvas, context } = setup()
+  let finish!: (value: { ok: boolean }) => void
+  vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => { finish = resolve })))
+  const result = kind === 'flat'
+    ? fillFlatWall(canvas, items.slice(0, 1), flatWallLayout(1), { title: '', signal: new AbortController().signal })
+    : fillGroupedWall(canvas, groupedWallLayout([{ label: '1', items: items.slice(0, 1) }], period), { title: '', signal: new AbortController().signal })
+  expect(context.fillRect).toHaveBeenCalledTimes(1)
   finish({ ok: false })
-  await result
-  expect(fillRect).toHaveBeenCalledTimes(2)
+  expect(await result).toBe(0)
+  expect(context.fillRect).toHaveBeenCalledTimes(2)
+})
+
+test.each(['flat', 'grouped'] as const)('%s handles successful and missing thumbnails with and without filtering', async (kind) => {
+  for (const availableOnly of [false, true]) {
+    const { canvas, context } = setup()
+    const bitmap = { width: 100, height: 100, close: vi.fn() }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: !url.includes('/missing/'), blob: async () => ({}) })))
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap))
+    expect(await run(kind, canvas, availableOnly, new AbortController().signal)).toBe(2)
+    expect(context.drawImage).toHaveBeenCalledTimes(2)
+    expect(context.fillRect).toHaveBeenCalledTimes(availableOnly ? 1 : 2)
+    expect(bitmap.close).toHaveBeenCalledTimes(2)
+    if (kind === 'flat') {
+      const layout = flatWallLayout(items.length)
+      const slot = availableOnly ? 1 : 2
+      expect(context.drawImage.mock.calls[1].slice(5, 7)).toEqual([
+        layout.frame.pad + (slot % layout.cols) * (layout.tileW + layout.gap),
+        layout.frame.pad + layout.frame.titleH + Math.floor(slot / layout.cols) * (layout.tileH + layout.gap),
+      ])
+    } else {
+      const layout = groupedWallLayout([{ label: '1', items: items.slice(0, 2) }, { label: '2', items: items.slice(2) }], period)
+      expect(context.drawImage.mock.calls.map((call) => call[5])).toEqual(layout.blocks.map((block) => block.x))
+    }
+  }
+})
+
+test.each(['flat', 'grouped'] as const)('%s does not draw after abort and closes the bitmap', async (kind) => {
+  const { canvas, context } = setup()
+  let finish!: (value: { ok: boolean; blob: () => Promise<object> }) => void
+  const bitmap = { width: 100, height: 100, close: vi.fn() }
+  vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => { finish = resolve })))
+  vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap))
+  const controller = new AbortController()
+  const one = items.slice(0, 1)
+  const options = { title: '', signal: controller.signal }
+  const result = kind === 'flat' ? fillFlatWall(canvas, one, flatWallLayout(1), options)
+    : fillGroupedWall(canvas, groupedWallLayout([{ label: '1', items: one }], period), options)
+  controller.abort()
+  finish({ ok: true, blob: async () => ({}) })
+  expect(await result).toBe(0)
+  expect(context.drawImage).not.toHaveBeenCalled()
+  expect(context.fillRect).toHaveBeenCalledTimes(1)
+  expect(bitmap.close).toHaveBeenCalledOnce()
+})
+
+test.each(['flat', 'grouped'] as const)('%s propagates unexpected drawing errors', async (kind) => {
+  const { canvas, context } = setup()
+  const bitmap = { width: 100, height: 100, close: vi.fn() }
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, blob: async () => ({}) })))
+  vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap))
+  context.drawImage.mockImplementation(() => { throw new Error('draw failed') })
+  await expect(run(kind, canvas, true, new AbortController().signal)).rejects.toThrow('draw failed')
+  expect(bitmap.close).toHaveBeenCalled()
+})
+
+test('filtered grouped thumbnails pack within their own group', async () => {
+  const { canvas, context } = setup()
+  const bitmap = { width: 100, height: 100, close: vi.fn() }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: !url.includes('/missing/'), blob: async () => ({}) })))
+  vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap))
+  const layout = groupedWallLayout([{ label: '1', items }, { label: '2', items: items.slice(0, 1) }], period)
+  expect(await fillGroupedWall(canvas, layout, { title: '', signal: new AbortController().signal, availableOnly: true })).toBe(3)
+  expect(context.drawImage.mock.calls.map((call) => call.slice(5, 7))).toEqual([
+    [layout.blocks[0].x, layout.blocks[0].y + layout.labelH],
+    [layout.blocks[0].x + layout.tileW + layout.gap, layout.blocks[0].y + layout.labelH],
+    [layout.blocks[1].x, layout.blocks[1].y + layout.labelH],
+  ])
 })

@@ -40,6 +40,7 @@ export function YoutubeGalleryPanel({ gallery }: { gallery: YoutubeGalleryModel 
         <GalleryViewport>
           {status === 'loading' && <GalleryMessage>Loading videos…</GalleryMessage>}
           {status === 'error' && <GalleryMessage>Could not load videos.</GalleryMessage>}
+          {status === 'draw-error' && <GalleryMessage>Could not draw gallery.</GalleryMessage>}
           {status === 'ready' && (items.length === 0
             ? <GalleryMessage>No videos in this period.</GalleryMessage>
             : <GalleryGrid gallery={gallery} />)}
