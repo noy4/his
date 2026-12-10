@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { GalleryDialogModel } from './gallery-dialog.model'
+import { GalleryDialogModel } from '../gallery-dialog.model'
 
 test('synchronizes the dialog and ignores a delayed close event after reopening', () => {
   const dialog = {

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { fillFlatWall, fillGroupedWall } from './wall-tiles'
-import { flatWallLayout as makeFlatLayout } from './thumb-wall-image'
-import { groupedWallLayout as makeGroupedLayout } from './wall-groups'
+import { fillFlatWall, fillGroupedWall } from '../wall-tiles'
+import { flatWallLayout as makeFlatLayout } from '../thumb-wall-image'
+import { groupedWallLayout as makeGroupedLayout } from '../wall-groups'
 
 function flatWallLayout(...args: Parameters<typeof makeFlatLayout>) {
   const layout = makeFlatLayout(...args)

@@ -1,10 +1,10 @@
 import { batch } from '@preact/signals-react'
 import { expect, test, vi, beforeEach } from 'vitest'
 import { PeriodModel } from '@/lib/period/period.model'
-import { YoutubeGalleryModel } from './youtube-gallery.model'
-import { fillFlatWall, fillGroupedWall } from './wall-tiles'
+import { YoutubeGalleryModel } from '../youtube-gallery.model'
+import { fillFlatWall, fillGroupedWall } from '../wall-tiles'
 
-vi.mock('./wall-tiles', () => ({ fillFlatWall: vi.fn(), fillGroupedWall: vi.fn() }))
+vi.mock('../wall-tiles', () => ({ fillFlatWall: vi.fn(), fillGroupedWall: vi.fn() }))
 
 beforeEach(() => vi.resetAllMocks())
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { HistoryItem } from '@his/core'
-import { AREA_LIMIT, SIDE_LIMIT } from './wall-metrics.ts'
-import { flatWallLayout } from './thumb-wall-image.ts'
-import { periodGroups, groupedWallLayout as makeGroupedLayout, type GalleryPeriod } from './wall-groups.ts'
+import { AREA_LIMIT, SIDE_LIMIT } from '../wall-metrics.ts'
+import { flatWallLayout } from '../thumb-wall-image.ts'
+import { periodGroups, groupedWallLayout as makeGroupedLayout, type GalleryPeriod } from '../wall-groups.ts'
 
 function groupedWallLayout(...args: Parameters<typeof makeGroupedLayout>) {
   const layout = makeGroupedLayout(...args)

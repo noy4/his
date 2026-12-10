@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import dayjs from 'dayjs'
-import { wallFormat } from './thumb-wall-image.ts'
-import { wallFileName } from './wall-export.ts'
-import type { GalleryPeriod } from './wall-groups.ts'
+import { wallFormat } from '../thumb-wall-image.ts'
+import { wallFileName } from '../wall-export.ts'
+import type { GalleryPeriod } from '../wall-groups.ts'
 
 const month: GalleryPeriod = { mode: 'month', month: '2026-11', year: '2026' }
 const year: GalleryPeriod = { mode: 'year', month: '2026-11', year: '2026' }
